@@ -1,7 +1,7 @@
 {
  "name": "SharpSkates Hockey School",
  "short_name": "SharpSkates",
- "start_url": "./#klient",
+ "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
