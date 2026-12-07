@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09090B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SS Tréner">
+<title>SharpSkates – tréner</title>
+<link id="fav" rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link id="ati" rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link id="mf" rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Saira+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<script>window.SS_ROOT="../";window.SS_ZONE="admin";</script>
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{ink:'#09090B',coal:'#111111',card:'#18181B',line:'#27272A',gold:'#EAB308',ochre:'#D4A024',mute:'#A1A1AA'},fontFamily:{disp:['"Saira Condensed"','Impact','sans-serif'],sans:['Barlow','system-ui','sans-serif']}}}};
+</script>
+<style>
+/* VOICE: locker-room app — terse, confident, Slovak coach talk.
+   IDEA: the gold-rimmed team crest + a laminated rink schedule taped by the bench.
+   PICTURE: big hanging start times, a "pro-card" player card like a trading card.
+   COLOUR and TYPE: pitch black, charcoal cards, ochre gold accent; Saira Condensed display, Barlow body.
+   LAYOUT: mobile app shell — sticky header, bottom tab bar on phones, top tabs on desktop. */
+:root{color-scheme:dark}
+html,body{background:#09090B;color:#fff}
+body{font-family:Barlow,system-ui,sans-serif;font-size:16px;line-height:1.5;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0}
+.disp{font-family:"Saira Condensed",Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em;line-height:1.05}
+.safe-b{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
+@media(min-width:768px){.safe-b{padding-bottom:40px}}
+.nowrap{white-space:nowrap}
+:focus-visible{outline:2px solid #EAB308;outline-offset:2px}
+input,select,textarea{font-size:16px!important}
+.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"><div id="boot" style="min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px">
+<div><div class="disp" style="font-size:40px;font-weight:800;color:#EAB308">SharpSkates</div><div style="color:#A1A1AA">Načítavam aplikáciu…</div></div></div></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+if(!window.React||!window.ReactDOM||!window.supabase){var b=document.getElementById('boot');if(b)b.lastElementChild.lastElementChild.textContent='Nepodarilo sa načítať knižnice. Skontrolujte pripojenie a obnovte stránku.';}
+</script>
+
+<script>
+{
+  let seed2 = function(settings) {
+    return { v: 2, settings: settings || baseSettings(), players: [], sessions: [], bookings: [], payments: [], feedback: [], notices: [], users: [] };
+  }, Icon2 = function({ n, s = 18, c = "" }) {
+    const L = window.lucide && window.lucide.icons;
+    let node = null;
+    for (const k of Array.isArray(n) ? n : [n]) {
+      if (L && L[k]) {
+        node = L[k];
+        break;
+      }
+    }
+    const kids = node ? node[0] === "svg" ? node[2] : node : [["circle", { cx: 12, cy: 12, r: 9 }]];
+    return /* @__PURE__ */ React.createElement("svg", { width: s, height: s, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", className: "shrink-0 " + c, "aria-hidden": "true" }, (kids || []).map((k, i) => {
+      const [t, a] = k;
+      const { key, ...r } = a || {};
+      return React.createElement(t, { key: i, ...r });
+    }));
+  }, Logo2 = function({ src, size = 40, ring = true }) {
+    const [bad, setBad] = useState(false);
+    useEffect(() => setBad(false), [src]);
+    if (bad) return /* @__PURE__ */ React.createElement(Emblem, { size });
+    return /* @__PURE__ */ React.createElement("img", { src, alt: "SharpSkates", width: size, height: size, onError: () => setBad(true), className: "rounded-full object-cover bg-black " + (ring ? "ring-1 ring-ochre/60" : ""), style: { width: size, height: size } });
+  }, Btn2 = function({ v = "gold", className = "", children, ...r }) {
+    const k = { gold: "bg-gold text-black hover:bg-ochre font-bold", ghost: "bg-white/5 text-white ring-1 ring-line hover:bg-white/10 font-semibold", danger: "bg-red-500/15 text-red-200 ring-1 ring-red-500/40 hover:bg-red-500/25 font-semibold", ok: "bg-emerald-500 text-black hover:bg-emerald-400 font-bold" }[v];
+    return /* @__PURE__ */ React.createElement("button", { ...r, className: "min-h-[44px] px-4 rounded-xl inline-flex items-center justify-center gap-2 transition disabled:opacity-40 disabled:pointer-events-none " + k + " " + className }, children);
+  }, Modal2 = function({ title, onClose, children, wide }) {
+    useEffect(() => {
+      const f = (e) => e.key === "Escape" && onClose();
+      window.addEventListener("keydown", f);
+      return () => window.removeEventListener("keydown", f);
+    }, [onClose]);
+    return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm", onClick: onClose }, /* @__PURE__ */ React.createElement("div", { role: "dialog", "aria-modal": "true", onClick: (e) => e.stopPropagation(), className: "sheet w-full " + (wide ? "md:max-w-2xl" : "md:max-w-md") + " max-h-[92vh] overflow-y-auto bg-card border border-line rounded-t-3xl md:rounded-3xl p-5", style: { paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-start justify-between gap-3 mb-4" }, /* @__PURE__ */ React.createElement("h2", { className: "disp text-2xl font-bold" }, title), /* @__PURE__ */ React.createElement("button", { onClick: onClose, "aria-label": "Zavrie\u0165", className: "w-11 h-11 -mr-2 -mt-2 grid place-items-center rounded-full hover:bg-white/10" }, /* @__PURE__ */ React.createElement(Icon2, { n: "X" }))), children));
+  }, QR2 = function({ text, size = 220 }) {
+    const d = useMemo(() => {
+      try {
+        const q = qrcode(0, "M");
+        q.addData(text);
+        q.make();
+        const n = q.getModuleCount();
+        let p = "";
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += `M${c + 4} ${r + 4}h1v1h-1z`;
+        return { n: n + 8, p };
+      } catch (e) {
+        return null;
+      }
+    }, [text]);
+    if (!d) return /* @__PURE__ */ React.createElement("div", { className: "text-red-300" }, "QR k\xF3d sa nepodarilo vytvori\u0165.");
+    return /* @__PURE__ */ React.createElement("svg", { viewBox: `0 0 ${d.n} ${d.n}`, width: size, height: size, shapeRendering: "crispEdges", className: "rounded-xl", role: "img", "aria-label": "QR k\xF3d platby" }, /* @__PURE__ */ React.createElement("rect", { width: d.n, height: d.n, fill: "#fff" }), /* @__PURE__ */ React.createElement("path", { d: d.p, fill: "#000" }));
+  }, SessionRow2 = function({ s, db, now, children, highlight, onSpots }) {
+    const taken = (db.taken || {})[s.id] || 0;
+    const left = s.cap - taken, ms = new Date(s.start) - now, t = TYPES[s.type];
+    return /* @__PURE__ */ React.createElement(Card, { className: "p-4 md:p-5 grid grid-cols-[72px_minmax(0,1fr)] md:grid-cols-[96px_minmax(0,1fr)_auto] gap-x-4 gap-y-3 " + (highlight ? "ring-1 ring-gold/50" : "") }, /* @__PURE__ */ React.createElement("div", { className: "text-right" }, /* @__PURE__ */ React.createElement("div", { className: "disp text-[32px] md:text-[40px] font-extrabold text-gold leading-none" }, fmtTime(s.start)), s.meet && /* @__PURE__ */ React.createElement("div", { className: "text-[14px] font-semibold mt-1 nowrap" }, "zraz ", fmtTime(s.meet)), /* @__PURE__ */ React.createElement("div", { className: "text-[13px] text-mute mt-0.5" }, s.type === "ice" ? "na \u013Eade \xB7 " : "", s.dur, " min")), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "inline-flex items-center gap-1.5 font-bold" }, /* @__PURE__ */ React.createElement(Icon2, { n: t.icon, s: 16, c: "text-gold" }), t.label), /* @__PURE__ */ React.createElement("span", { className: "text-[13px] text-gold font-semibold nowrap" }, "dobrovo\u013En\xFD pr\xEDspevok")), /* @__PURE__ */ React.createElement("div", { className: "text-mute text-[15px] flex items-start gap-1.5 mt-1" }, /* @__PURE__ */ React.createElement(Icon2, { n: "MapPin", s: 15, c: "mt-1" }), s.place), s.note && /* @__PURE__ */ React.createElement("div", { className: "text-[15px] mt-1" }, s.note), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2 mt-2" }, onSpots ? /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onSpots, className: "inline-flex items-center gap-1.5 rounded-full px-3 min-h-[32px] text-[13px] font-semibold ring-1 nowrap hover:brightness-125 " + (left > 0 ? left <= 2 ? "bg-amber-500/15 text-amber-300 ring-amber-500/30" : "bg-gold/10 text-gold ring-gold/40" : "bg-red-500/15 text-red-300 ring-red-500/30") }, /* @__PURE__ */ React.createElement(Icon2, { n: "Users", s: 14 }), left > 0 ? `Vo\u013En\xE9 miesta: ${left}/${s.cap}` : "Obsaden\xE9", " \xB7 prihl\xE1sen\xED ", taken, /* @__PURE__ */ React.createElement(Icon2, { n: "ChevronRight", s: 14 })) : /* @__PURE__ */ React.createElement(Badge, { tone: left > 0 ? left <= 2 ? "warn" : "mute" : "bad" }, left > 0 ? `Vo\u013En\xE9 miesta: ${left}/${s.cap}` : "Obsaden\xE9"), ms > 0 && /* @__PURE__ */ React.createElement(Badge, { tone: "mute" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Clock", s: 13 }), "Za\u010Diatok o ", fmtLeft(ms)))), /* @__PURE__ */ React.createElement("div", { className: "col-span-2 md:col-span-1 md:self-center flex flex-wrap gap-2 md:justify-end" }, children));
+  }, DonateCard2 = function({ A, compact }) {
+    return /* @__PURE__ */ React.createElement("div", { className: "rounded-2xl p-4 md:p-5 ring-1 ring-gold/40 flex flex-wrap items-center gap-4", style: { background: "linear-gradient(120deg,rgba(234,179,8,.14),rgba(234,179,8,.03))" } }, /* @__PURE__ */ React.createElement("div", { className: "w-12 h-12 rounded-xl bg-gold text-black grid place-items-center shrink-0" }, /* @__PURE__ */ React.createElement(Icon2, { n: ["HandHeart", "Heart"], s: 24 })), /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-[180px]" }, /* @__PURE__ */ React.createElement("div", { className: "disp text-xl font-bold" }, "Dobrovo\u013En\xFD pr\xEDspevok"), !compact && /* @__PURE__ */ React.createElement("div", { className: "text-[15px] text-mute" }, "Podporte tr\xE9ningy SharpSkates \u013Eubovo\u013Enou sumou \u2013 cez QR k\xF3d v bankovej aplik\xE1cii alebo prevodom na IBAN.")), /* @__PURE__ */ React.createElement(Btn2, { onClick: A.askDonate }, /* @__PURE__ */ React.createElement(Icon2, { n: "QrCode", s: 18 }), "Prispie\u0165"));
+  }, contactRows2 = function(c) {
+    return [
+      c.wa && { k: "wa", icon: ["MessageCircle"], label: "WhatsApp", value: c.wa, href: waLink(c.wa), cta: "Nap\xEDsa\u0165 spr\xE1vu" },
+      c.phone && { k: "tel", icon: ["Phone"], label: "Telef\xF3n", value: c.phone, href: telLink(c.phone), cta: "Zavola\u0165" },
+      c.email && { k: "mail", icon: ["Mail"], label: "E-mail", value: c.email, href: "mailto:" + c.email, cta: "Nap\xEDsa\u0165 e-mail" },
+      c.ig && { k: "ig", icon: ["Instagram", "Camera"], label: "Instagram", value: igHandle(c.ig), href: c.ig, cta: "Sledova\u0165" },
+      c.fb && { k: "fb", icon: ["Facebook", "Globe"], label: "Facebook", value: "SharpSkates", href: c.fb, cta: "Otvori\u0165" }
+    ].filter(Boolean);
+  }, ContactCard2 = function({ c }) {
+    return /* @__PURE__ */ React.createElement(Card, { className: "divide-y divide-line" }, contactRows2(c).map((r) => /* @__PURE__ */ React.createElement("a", { key: r.k, href: r.href, target: r.k === "tel" || r.k === "mail" ? void 0 : "_blank", rel: "noopener noreferrer", className: "flex items-center gap-3 p-4 hover:bg-white/5 min-h-[64px]" }, /* @__PURE__ */ React.createElement("span", { className: "w-11 h-11 rounded-xl bg-coal ring-1 ring-line grid place-items-center text-gold shrink-0" }, /* @__PURE__ */ React.createElement(Icon2, { n: r.icon, s: 20 })), /* @__PURE__ */ React.createElement("span", { className: "flex-1 min-w-0" }, /* @__PURE__ */ React.createElement("span", { className: "block text-[13px] text-mute" }, r.label), /* @__PURE__ */ React.createElement("span", { className: "block font-semibold break-all" }, r.value)), /* @__PURE__ */ React.createElement("span", { className: "text-gold font-semibold text-[14px] nowrap hidden sm:inline" }, r.cta), /* @__PURE__ */ React.createElement(Icon2, { n: "ChevronRight", s: 18, c: "text-mute" }))));
+  }, SocialRow2 = function({ c }) {
+    return /* @__PURE__ */ React.createElement("span", { className: "inline-flex gap-2" }, contactRows2(c).map((r) => /* @__PURE__ */ React.createElement("a", { key: r.k, href: r.href, target: r.k === "tel" || r.k === "mail" ? void 0 : "_blank", rel: "noopener noreferrer", "aria-label": r.label, title: r.label, className: "w-10 h-10 rounded-full bg-card ring-1 ring-line grid place-items-center text-mute hover:text-gold" }, /* @__PURE__ */ React.createElement(Icon2, { n: r.icon, s: 18 }))));
+  }, groupByDay2 = function(list) {
+    const g = [];
+    list.forEach((s) => {
+      const k = new Date(s.start).toDateString();
+      let x = g.find((y) => y.k === k);
+      if (!x) {
+        x = { k, d: s.start, items: [] };
+        g.push(x);
+      }
+      x.items.push(s);
+    });
+    return g;
+  }, ClientSessions2 = function({ db, now, pid, A }) {
+    const [f, setF] = useState("all");
+    const up = db.sessions.filter((s) => new Date(s.start) > now && (f === "all" || s.type === f)).sort((a, b) => new Date(a.start) - new Date(b.start));
+    const mine = db.bookings.filter((b) => b.pid === pid && b.status === "active").map((b) => ({ b, s: db.sessions.find((s) => s.id === b.sid) })).filter((x) => x.s && new Date(x.s.start) > now).sort((a, b) => new Date(a.s.start) - new Date(b.s.start));
+    const p = db.players.find((x) => x.id === pid);
+    return /* @__PURE__ */ React.createElement("div", null, !p && /* @__PURE__ */ React.createElement(Card, { className: "p-4 mb-5 flex flex-wrap items-center gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-[200px]" }, /* @__PURE__ */ React.createElement("div", { className: "font-bold" }, "Najprv pridajte hr\xE1\u010Da"), /* @__PURE__ */ React.createElement("div", { className: "text-mute text-[15px]" }, "Na tr\xE9ning sa prihl\xE1site po pridan\xED hr\xE1\u010Da (meno, kateg\xF3ria, poz\xEDcia).")), /* @__PURE__ */ React.createElement(Btn2, { onClick: A.askPlayer }, /* @__PURE__ */ React.createElement(Icon2, { n: "Plus", s: 18 }), "Prida\u0165 hr\xE1\u010Da")), /* @__PURE__ */ React.createElement(H, { sub: p ? `Prihlasovanie na tr\xE9ningy pre hr\xE1\u010Da ${p.name}.` : "Preh\u013Ead vyp\xEDsan\xFDch tr\xE9ningov." }, "Tr\xE9ningy"), mine.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "mb-6" }, /* @__PURE__ */ React.createElement("h2", { className: "disp text-xl font-bold mb-2" }, "Moje prihl\xE1sen\xE9"), /* @__PURE__ */ React.createElement("div", { className: "grid gap-3" }, mine.map(({ b, s }) => {
+      const ms = new Date(s.start) - now;
+      return /* @__PURE__ */ React.createElement(Card, { key: b.id, className: "p-4 flex flex-wrap items-center gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-[180px]" }, /* @__PURE__ */ React.createElement("div", { className: "font-bold" }, TYPES[s.type].label, " \xB7 ", /* @__PURE__ */ React.createElement("span", { className: "nowrap" }, fmtDay(s.start), " ", fmtTime(s.start)), s.meet && /* @__PURE__ */ React.createElement("span", { className: "nowrap text-mute font-normal" }, " \xB7 zraz ", fmtTime(s.meet))), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2 mt-1" }, /* @__PURE__ */ React.createElement(Badge, { tone: "ok" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Check", s: 13 }), "Prihl\xE1sen\xFD"), /* @__PURE__ */ React.createElement(Badge, null, "o ", fmtLeft(ms)))), /* @__PURE__ */ React.createElement(Btn2, { v: "danger", onClick: () => A.askCancel(b.id) }, "Odhl\xE1si\u0165"));
+    }))), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2 mb-4", role: "tablist" }, [["all", "V\u0161etky"], ["ice", "Na \u013Eade"], ["shoot", "Streleck\xE9"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setF(k), className: "min-h-[40px] px-4 rounded-full font-semibold ring-1 " + (f === k ? "bg-gold text-black ring-gold" : "ring-line text-mute hover:text-white") }, l))), /* @__PURE__ */ React.createElement("div", { className: "mb-4" }, /* @__PURE__ */ React.createElement(InfoNote, null)), groupByDay2(up).map((g) => /* @__PURE__ */ React.createElement("section", { key: g.k, className: "mb-5" }, /* @__PURE__ */ React.createElement("h3", { className: "disp text-lg font-bold text-mute mb-2 capitalize" }, fmtLong(g.d)), /* @__PURE__ */ React.createElement("div", { className: "grid gap-3" }, g.items.map((s) => {
+      const b = db.bookings.find((x) => x.sid === s.id && x.pid === pid && x.status === "active");
+      const full = ((db.taken || {})[s.id] || 0) >= s.cap;
+      return /* @__PURE__ */ React.createElement(SessionRow2, { key: s.id, s, db, now, highlight: !!b }, b ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Badge, { tone: "ok" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Check", s: 13 }), "Prihl\xE1sen\xFD"), /* @__PURE__ */ React.createElement(Btn2, { v: "danger", onClick: () => A.askCancel(b.id) }, "Odhl\xE1si\u0165")) : /* @__PURE__ */ React.createElement(Btn2, { disabled: full || !p, onClick: () => A.askBook(s.id) }, "Prihl\xE1si\u0165 sa"));
+    })))), up.length === 0 && /* @__PURE__ */ React.createElement(Card, { className: "p-6 text-mute" }, "Moment\xE1lne nie s\xFA vyp\xEDsan\xE9 \u017Eiadne tr\xE9ningy tohto typu."), /* @__PURE__ */ React.createElement("div", { className: "mt-6" }, /* @__PURE__ */ React.createElement(DonateCard2, { A })));
+  }, PlayerCard2 = function({ db, now, p, A, admin }) {
+    const fb = db.feedback.filter((f) => f.pid === p.id);
+    const avg = fb.length ? (fb.reduce((a, f) => a + AREAS.reduce((x, [k]) => x + f.r[k], 0) / 4, 0) / fb.length).toFixed(1) : "\u2013";
+    const played = db.bookings.filter((b) => {
+      var _a;
+      return b.pid === p.id && b.status === "active" && new Date((_a = db.sessions.find((s) => s.id === b.sid)) == null ? void 0 : _a.start) < now;
+    }).length;
+    const pays = db.payments.filter((x) => x.pid === p.id && x.status !== "void").sort((a, b) => new Date(b.at) - new Date(a.at));
+    const given = pays.filter((x) => x.status === "paid" && x.kind !== "adjust").reduce((a, x) => a + x.amount, 0);
+    const upcoming = db.bookings.filter((b) => b.pid === p.id && b.status === "active").map((b) => ({ b, s: db.sessions.find((s) => s.id === b.sid) })).filter((x) => x.s && new Date(x.s.start) > now).sort((a, b) => new Date(a.s.start) - new Date(b.s.start));
+    return /* @__PURE__ */ React.createElement("div", { className: "grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4 content-start" }, /* @__PURE__ */ React.createElement("div", { className: "relative overflow-hidden rounded-3xl p-5 md:p-6 border border-ochre/60", style: { background: "radial-gradient(120% 80% at 100% 0%,rgba(234,179,8,.22),transparent 55%),linear-gradient(160deg,#1c1c20,#0b0b0d 70%)" } }, /* @__PURE__ */ React.createElement("div", { className: "absolute -right-3 -bottom-10 disp font-extrabold text-[180px] text-white/[.05] select-none", "aria-hidden": "true" }, p.num), /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between" }, /* @__PURE__ */ React.createElement(Logo2, { src: db.settings.logo || R + "logo.png", size: 44 }), /* @__PURE__ */ React.createElement("span", { className: "disp text-gold font-bold text-lg" }, "#", p.num)), /* @__PURE__ */ React.createElement("div", { className: "disp text-[40px] md:text-[48px] font-extrabold mt-5" }, p.name), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2 mt-2" }, /* @__PURE__ */ React.createElement(Badge, { tone: "gold" }, p.cat), /* @__PURE__ */ React.createElement(Badge, null, p.pos), p.parent && /* @__PURE__ */ React.createElement(Badge, null, "Rodi\u010D: ", p.parent)), /* @__PURE__ */ React.createElement("div", { className: "mt-6 grid grid-cols-3 gap-3 relative" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-[13px] text-mute" }, "Odtr\xE9novan\xE9"), /* @__PURE__ */ React.createElement("div", { className: "disp text-[32px] font-extrabold" }, played)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-[13px] text-mute" }, "\xD8 hodnotenie"), /* @__PURE__ */ React.createElement("div", { className: "disp text-[32px] font-extrabold" }, avg, /* @__PURE__ */ React.createElement("span", { className: "text-base text-mute" }, "/5"))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-[13px] text-mute" }, "Pr\xEDspevky"), /* @__PURE__ */ React.createElement("div", { className: "disp text-[32px] font-extrabold text-gold nowrap" }, eur(given))))), !admin && /* @__PURE__ */ React.createElement(DonateCard2, { A, compact: true })), /* @__PURE__ */ React.createElement("div", { className: "grid gap-5 content-start" }, /* @__PURE__ */ React.createElement("section", null, /* @__PURE__ */ React.createElement("h2", { className: "disp text-xl font-bold mb-2" }, "Nadch\xE1dzaj\xFAce tr\xE9ningy"), upcoming.length ? /* @__PURE__ */ React.createElement("div", { className: "grid gap-2" }, upcoming.map(({ b, s }) => {
+      const ms = new Date(s.start) - now;
+      return /* @__PURE__ */ React.createElement(Card, { key: b.id, className: "p-3 flex flex-wrap items-center gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "disp text-2xl font-extrabold text-gold w-[64px] text-right" }, fmtTime(s.start)), /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-[150px]" }, /* @__PURE__ */ React.createElement("div", { className: "font-semibold" }, TYPES[s.type].label), /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-mute capitalize" }, fmtDay(s.start), s.meet ? ` \xB7 zraz ${fmtTime(s.meet)}` : "", " \xB7 o ", fmtLeft(ms))), /* @__PURE__ */ React.createElement(Btn2, { v: "danger", onClick: () => A.askCancel(b.id) }, "Odhl\xE1si\u0165"));
+    })) : /* @__PURE__ */ React.createElement(Card, { className: "p-4 text-mute" }, "\u017Diadne prihl\xE1sen\xE9 tr\xE9ningy.")), /* @__PURE__ */ React.createElement("section", null, /* @__PURE__ */ React.createElement("h2", { className: "disp text-xl font-bold mb-2" }, "Hist\xF3ria pr\xEDspevkov"), /* @__PURE__ */ React.createElement(Card, { className: "divide-y divide-line" }, pays.length ? pays.map((x) => /* @__PURE__ */ React.createElement("div", { key: x.id, className: "p-3 flex flex-wrap items-center gap-x-3 gap-y-1" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-[170px]" }, /* @__PURE__ */ React.createElement("div", { className: "font-semibold" }, x.label), /* @__PURE__ */ React.createElement("div", { className: "text-[13px] text-mute" }, "VS ", x.vs, " \xB7 ", fmtDay(x.at)), x.note && /* @__PURE__ */ React.createElement("div", { className: "text-[13px] text-mute" }, "\u201E", x.note, "\u201C")), /* @__PURE__ */ React.createElement("div", { className: "disp text-xl font-bold nowrap" }, eur(x.amount)), /* @__PURE__ */ React.createElement(PayBadge, { p: x }), x.status === "unpaid" && !admin && /* @__PURE__ */ React.createElement(Btn2, { className: "!min-h-[40px]", onClick: () => A.openPay(x.id) }, /* @__PURE__ */ React.createElement(Icon2, { n: "QrCode", s: 16 }), "QR k\xF3d"), admin && x.status !== "paid" && /* @__PURE__ */ React.createElement(Btn2, { v: "ok", className: "!min-h-[40px]", onClick: () => A.confirmPay(x.id) }, "Potvrdi\u0165 prijatie"))) : /* @__PURE__ */ React.createElement("div", { className: "p-4 text-mute" }, "Zatia\u013E \u017Eiadne pr\xEDspevky.")))));
+  }, FeedbackItem2 = function({ f, s, p, A, admin }) {
+    const [t, setT] = useState("");
+    return /* @__PURE__ */ React.createElement(Card, { className: "p-4 md:p-5" }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-2" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "disp text-xl font-bold" }, s ? TYPES[s.type].label : "Tr\xE9ning", " \xB7 ", /* @__PURE__ */ React.createElement("span", { className: "capitalize" }, s && fmtDay(s.start))), admin && /* @__PURE__ */ React.createElement("div", { className: "text-mute text-[14px]" }, p == null ? void 0 : p.name)), /* @__PURE__ */ React.createElement(Badge, { tone: f.att === "present" ? "ok" : f.att === "late" ? "warn" : "bad" }, ATT[f.att])), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-x-6 gap-y-2 mt-3" }, AREAS.map(([k, l]) => /* @__PURE__ */ React.createElement("div", { key: k, className: "flex items-center justify-between gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-[15px]" }, l), /* @__PURE__ */ React.createElement(Dots, { v: f.r[k] })))), /* @__PURE__ */ React.createElement("div", { className: "grid gap-2 mt-4 text-[15px]" }, f.improve && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { className: "text-gold font-semibold" }, "\u010Co zlep\u0161i\u0165: "), f.improve), f.focus && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { className: "text-gold font-semibold" }, "Fokus na \u010Fal\u0161\xED \u013Ead: "), f.focus), f.note && /* @__PURE__ */ React.createElement("div", { className: "text-mute" }, "Pozn\xE1mka tr\xE9nera: ", f.note)), f.replies.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "mt-3 grid gap-2" }, f.replies.map((r, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "rounded-xl p-3 text-[15px] " + (r.from === "Tr\xE9ner" ? "bg-gold/10 ring-1 ring-gold/20" : "bg-coal ring-1 ring-line") }, /* @__PURE__ */ React.createElement("div", { className: "text-[13px] text-mute mb-0.5" }, r.from, " \xB7 ", fmtDay(r.at), " ", fmtTime(r.at)), r.text))), /* @__PURE__ */ React.createElement("form", { className: "mt-3 flex gap-2", onSubmit: (e) => {
+      e.preventDefault();
+      if (t.trim()) {
+        A.reply(f.id, t.trim(), admin ? "Tr\xE9ner" : A.meName || "Rodi\u010D");
+        setT("");
+      }
+    } }, /* @__PURE__ */ React.createElement("input", { className: inp, value: t, onChange: (e) => setT(e.target.value), placeholder: admin ? "Odpove\u010F rodi\u010Dovi / hr\xE1\u010Dovi\u2026" : "Ako sa hr\xE1\u010Dovi kor\u010Du\u013Eovalo / Ot\xE1zka pre tr\xE9nera" }), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", type: "submit", "aria-label": "Odosla\u0165" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Send", s: 18 }))));
+  }, ClientFeedback2 = function({ db, pid, A }) {
+    const list = db.feedback.filter((f) => f.pid === pid).sort((a, b) => {
+      var _a, _b;
+      return new Date((_a = db.sessions.find((s) => s.id === b.sid)) == null ? void 0 : _a.start) - new Date((_b = db.sessions.find((s) => s.id === a.sid)) == null ? void 0 : _b.start);
+    });
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(H, { sub: "Hodnotenie tr\xE9nera po ka\u017Edom tr\xE9ningu a priestor na va\u0161u pozn\xE1mku alebo ot\xE1zku." }, "Feedback"), /* @__PURE__ */ React.createElement("div", { className: "grid gap-4" }, list.map((f) => /* @__PURE__ */ React.createElement(FeedbackItem2, { key: f.id, f, s: db.sessions.find((s) => s.id === f.sid), A })), !list.length && /* @__PURE__ */ React.createElement(Card, { className: "p-6 text-mute" }, "Feedback od tr\xE9nera sa zobraz\xED po prvom odtr\xE9novanom tr\xE9ningu.")));
+  }, CoachFeedback2 = function({ db, now, A }) {
+    var _a;
+    const past = db.sessions.filter((s) => new Date(s.start) < now).sort((a, b) => new Date(b.start) - new Date(a.start));
+    const [sid, setSid] = useState(((_a = past[0]) == null ? void 0 : _a.id) || "");
+    const roster = db.bookings.filter((b) => b.sid === sid && b.status === "active").map((b) => db.players.find((p) => p.id === b.pid)).filter(Boolean);
+    const [pid, setPid] = useState("");
+    useEffect(() => {
+      var _a2;
+      setPid(((_a2 = roster[0]) == null ? void 0 : _a2.id) || "");
+    }, [sid]);
+    const ex = db.feedback.find((f) => f.sid === sid && f.pid === pid);
+    const blank = { att: "present", r: { skate: 3, puck: 3, shot: 3, mind: 3 }, improve: "", focus: "", note: "" };
+    const [form, setForm] = useState(blank);
+    useEffect(() => {
+      setForm(ex ? { att: ex.att, r: { ...ex.r }, improve: ex.improve, focus: ex.focus, note: ex.note } : blank);
+    }, [sid, pid]);
+    const recent = [...db.feedback].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 6);
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(H, { sub: "Po tr\xE9ningu vyberte hr\xE1\u010Da, ohodno\u0165te k\u013E\xFA\u010Dov\xE9 oblasti a dajte mu jasn\xFD fokus na \u010Fal\u0161\xED \u013Ead." }, "Feedback"), /* @__PURE__ */ React.createElement("div", { className: "grid gap-5 lg:grid-cols-2" }, /* @__PURE__ */ React.createElement(Card, { className: "p-4 md:p-5 grid gap-4 content-start" }, /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(Field, { label: "Tr\xE9ning" }, /* @__PURE__ */ React.createElement("select", { className: inp, value: sid, onChange: (e) => setSid(e.target.value) }, !past.length && /* @__PURE__ */ React.createElement("option", { value: "" }, "Zatia\u013E \u017Eiadny odtr\xE9novan\xFD tr\xE9ning"), past.map((s) => /* @__PURE__ */ React.createElement("option", { key: s.id, value: s.id }, fmtDay(s.start), " ", fmtTime(s.start), " \xB7 ", TYPES[s.type].short)))), /* @__PURE__ */ React.createElement(Field, { label: "Hr\xE1\u010D" }, /* @__PURE__ */ React.createElement("select", { className: inp, value: pid, onChange: (e) => setPid(e.target.value) }, roster.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.id, value: p.id }, p.name)), !roster.length && /* @__PURE__ */ React.createElement("option", { value: "" }, "Bez prihl\xE1sen\xFDch hr\xE1\u010Dov")))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-[13px] font-semibold text-mute mb-1" }, "Doch\xE1dzka"), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2" }, Object.entries(ATT).map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, type: "button", onClick: () => setForm({ ...form, att: k }), className: "min-h-[44px] px-4 rounded-xl ring-1 font-semibold " + (form.att === k ? "bg-gold text-black ring-gold" : "ring-line text-mute") }, l)))), /* @__PURE__ */ React.createElement("div", { className: "grid gap-3" }, AREAS.map(([k, l]) => /* @__PURE__ */ React.createElement("div", { key: k }, /* @__PURE__ */ React.createElement("div", { className: "flex justify-between text-[15px] mb-1" }, /* @__PURE__ */ React.createElement("span", null, l), /* @__PURE__ */ React.createElement("b", { className: "text-gold" }, form.r[k], "/5")), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-5 gap-1.5" }, [1, 2, 3, 4, 5].map((i) => /* @__PURE__ */ React.createElement("button", { key: i, type: "button", "aria-label": `${l}: ${i}`, onClick: () => setForm({ ...form, r: { ...form.r, [k]: i } }), className: "h-11 rounded-lg font-bold " + (i <= form.r[k] ? "bg-gold text-black" : "bg-white/5 text-mute") }, i)))))), /* @__PURE__ */ React.createElement(Field, { label: "\u010Co zlep\u0161i\u0165" }, /* @__PURE__ */ React.createElement("textarea", { rows: "2", className: inp + " py-2", value: form.improve, onChange: (e) => setForm({ ...form, improve: e.target.value }) })), /* @__PURE__ */ React.createElement(Field, { label: "Fokus na \u010Fal\u0161\xED \u013Ead" }, /* @__PURE__ */ React.createElement("textarea", { rows: "2", className: inp + " py-2", value: form.focus, onChange: (e) => setForm({ ...form, focus: e.target.value }) })), /* @__PURE__ */ React.createElement(Field, { label: "Pozn\xE1mka tr\xE9nera" }, /* @__PURE__ */ React.createElement("textarea", { rows: "2", className: inp + " py-2", value: form.note, onChange: (e) => setForm({ ...form, note: e.target.value }) })), /* @__PURE__ */ React.createElement(Btn2, { disabled: !pid, onClick: () => A.saveFb({ sid, pid, ...form }) }, /* @__PURE__ */ React.createElement(Icon2, { n: "Check", s: 18 }), ex ? "Aktualizova\u0165 feedback" : "Ulo\u017Ei\u0165 feedback")), /* @__PURE__ */ React.createElement("div", { className: "grid gap-4 content-start" }, /* @__PURE__ */ React.createElement("h2", { className: "disp text-xl font-bold" }, "Posledn\xE9 hodnotenia"), recent.map((f) => /* @__PURE__ */ React.createElement(FeedbackItem2, { key: f.id, f, s: db.sessions.find((s) => s.id === f.sid), p: db.players.find((p) => p.id === f.pid), A, admin: true })))));
+  }, CoachSchedule2 = function({ db, now, A, canDelete, showRoster }) {
+    const tm = new Date(now.getTime() + 864e5);
+    const blank = () => ({ type: "ice", date: toDateInp(tm), time: "17:00", meet: "16:30", mt: false, dur: 60, place: "Zimn\xFD \u0161tadi\xF3n Ondreja Nepelu, Bratislava", cap: 6, note: "" });
+    const [open, setOpen] = useState(false);
+    const [edit, setEdit] = useState(null);
+    const [exp, setExp] = useState(null);
+    const [showPast, setShowPast] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [f, setF] = useState(blank);
+    const list = db.sessions.filter((s) => showPast ? new Date(s.start) < now : new Date(s.start) >= now).sort((a, b) => showPast ? new Date(b.start) - new Date(a.start) : new Date(a.start) - new Date(b.start));
+    const startEdit = (s) => {
+      setEdit(s.id);
+      setF({ type: s.type, date: toDateInp(s.start), time: toTimeInp(s.start), meet: s.meet ? toTimeInp(s.meet) : "", mt: true, dur: s.dur, place: s.place, cap: s.cap, note: s.note || "" });
+      setOpen(true);
+      window.scrollTo(0, 0);
+    };
+    const close = () => {
+      setOpen(false);
+      setEdit(null);
+      setF(blank());
+    };
+    const submit = async (e) => {
+      e.preventDefault();
+      const [y, m, d] = f.date.split("-").map(Number);
+      const [h, mi] = f.time.split(":").map(Number);
+      const st = new Date(y, m - 1, d, h, mi);
+      let mt = null;
+      if (f.meet) {
+        const [mh, mm] = f.meet.split(":").map(Number);
+        mt = new Date(y, m - 1, d, mh, mm);
+        if (mt > st) mt = new Date(y, m - 1, d - 1, mh, mm);
+      }
+      const row = { type: f.type, start: st.toISOString(), meet: mt ? mt.toISOString() : null, dur: +f.dur, place: f.place, cap: +f.cap, note: f.note || null };
+      setBusy(true);
+      const ok = edit ? await A.updateSession(edit, row) : await A.addSession(row);
+      setBusy(false);
+      if (ok) close();
+    };
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(H, { sub: canDelete ? "Vypisujte a upravujte tr\xE9ningy a sledujte, kto je prihl\xE1sen\xFD." : "Vypisujte a upravujte tr\xE9ningy." }, "Rozvrh tr\xE9ningov"), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2 mb-4" }, !open && /* @__PURE__ */ React.createElement(Btn2, { onClick: () => {
+      setEdit(null);
+      setF(blank());
+      setOpen(true);
+    } }, /* @__PURE__ */ React.createElement(Icon2, { n: "Plus", s: 18 }), "Nov\xFD tr\xE9ning"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: () => setShowPast(!showPast) }, showPast ? "Zobrazi\u0165 nadch\xE1dzaj\xFAce" : "Zobrazi\u0165 odtr\xE9novan\xE9")), open && /* @__PURE__ */ React.createElement(Card, { className: "p-4 md:p-5 mb-5" }, /* @__PURE__ */ React.createElement("h2", { className: "disp text-xl font-bold mb-3" }, edit ? "Upravi\u0165 tr\xE9ning" : "Nov\xFD tr\xE9ning"), /* @__PURE__ */ React.createElement("form", { onSubmit: submit, className: "grid gap-3 sm:grid-cols-2" }, /* @__PURE__ */ React.createElement(Field, { label: "Typ tr\xE9ningu" }, /* @__PURE__ */ React.createElement("select", { className: inp, value: f.type, onChange: (e) => {
+      const t = e.target.value;
+      setF({ ...f, type: t, ...edit ? {} : { dur: t === "ice" ? 60 : 45, cap: t === "ice" ? 6 : 4, place: t === "ice" ? "Zimn\xFD \u0161tadi\xF3n Ondreja Nepelu, Bratislava" : "Streleck\xE1 z\xF3na SharpSkates, Bratislava \u2013 Ru\u017Einov" }, meet: f.mt ? f.meet : minusT(f.time, t === "ice" ? 30 : 15) });
+    } }, /* @__PURE__ */ React.createElement("option", { value: "ice" }, "Tr\xE9ning na \u013Eade"), /* @__PURE__ */ React.createElement("option", { value: "shoot" }, "Streleck\xFD tr\xE9ning"))), /* @__PURE__ */ React.createElement(Field, { label: "D\xE1tum" }, /* @__PURE__ */ React.createElement("input", { type: "date", required: true, className: inp, value: f.date, onChange: (e) => setF({ ...f, date: e.target.value }) })), /* @__PURE__ */ React.createElement(Field, { label: "Zraz", hint: "Kedy maj\xFA by\u0165 hr\xE1\u010Di na \u0161tadi\xF3ne." }, /* @__PURE__ */ React.createElement("input", { type: "time", className: inp, value: f.meet, onChange: (e) => setF({ ...f, meet: e.target.value, mt: true }) })), /* @__PURE__ */ React.createElement(Field, { label: f.type === "ice" ? "Za\u010Diatok tr\xE9ningu na \u013Eade" : "Za\u010Diatok tr\xE9ningu" }, /* @__PURE__ */ React.createElement("input", { type: "time", required: true, className: inp, value: f.time, onChange: (e) => {
+      const v = e.target.value;
+      setF({ ...f, time: v, meet: f.mt || !v ? f.meet : minusT(v, f.type === "ice" ? 30 : 15) });
+    } })), /* @__PURE__ */ React.createElement(Field, { label: "D\u013A\u017Eka (min)" }, /* @__PURE__ */ React.createElement("input", { type: "number", min: "15", step: "5", className: inp, value: f.dur, onChange: (e) => setF({ ...f, dur: e.target.value }) })), /* @__PURE__ */ React.createElement(Field, { label: "Kapacita (hr\xE1\u010Dov)" }, /* @__PURE__ */ React.createElement("input", { type: "number", min: "1", className: inp, value: f.cap, onChange: (e) => setF({ ...f, cap: e.target.value }) })), /* @__PURE__ */ React.createElement("div", { className: "sm:col-span-2" }, /* @__PURE__ */ React.createElement(Field, { label: "Miesto" }, /* @__PURE__ */ React.createElement("input", { className: inp, required: true, value: f.place, onChange: (e) => setF({ ...f, place: e.target.value }) }))), /* @__PURE__ */ React.createElement("div", { className: "sm:col-span-2" }, /* @__PURE__ */ React.createElement(Field, { label: "Zameranie (nepovinn\xE9)" }, /* @__PURE__ */ React.createElement("input", { className: inp, value: f.note, onChange: (e) => setF({ ...f, note: e.target.value }), placeholder: "napr. Hrany a obr\xE1tky" }))), edit && /* @__PURE__ */ React.createElement("p", { className: "sm:col-span-2 text-[14px] text-mute" }, "Po ulo\u017Een\xED dostan\xFA klienti upozornenie o zmene tr\xE9ningu."), /* @__PURE__ */ React.createElement("div", { className: "sm:col-span-2 flex gap-2" }, /* @__PURE__ */ React.createElement(Btn2, { type: "submit", disabled: busy }, busy ? "Uklad\xE1m\u2026" : edit ? "Ulo\u017Ei\u0165 zmeny" : "Vyp\xEDsa\u0165 tr\xE9ning"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", type: "button", onClick: close }, "Zru\u0161i\u0165")))), /* @__PURE__ */ React.createElement("div", { className: "grid gap-3" }, list.map((s) => {
+      const bs = db.bookings.filter((b) => b.sid === s.id);
+      const isO = exp === s.id;
+      const fut = new Date(s.start) > now;
+      return /* @__PURE__ */ React.createElement("div", { key: s.id }, /* @__PURE__ */ React.createElement(SessionRow2, { s, db, now, onSpots: () => A.openRoster(s.id) }, fut && /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: () => startEdit(s) }, /* @__PURE__ */ React.createElement(Icon2, { n: ["Pencil", "Edit"], s: 18 }), "Upravi\u0165"), showRoster && /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: () => setExp(isO ? null : s.id) }, /* @__PURE__ */ React.createElement(Icon2, { n: "Users", s: 18 }), "S\xFApiska (", db.taken[s.id] || 0, ")"), fut && /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: () => A.share(s.id) }, /* @__PURE__ */ React.createElement(Icon2, { n: ["Megaphone", "Share2"], s: 18 }), "Oznam"), canDelete && /* @__PURE__ */ React.createElement(Btn2, { v: "danger", onClick: () => A.askDelete(s.id) }, /* @__PURE__ */ React.createElement(Icon2, { n: "Trash2", s: 18 }), "Zmaza\u0165")), showRoster && isO && /* @__PURE__ */ React.createElement(Card, { className: "mt-2 divide-y divide-line" }, bs.length ? bs.map((b) => {
+        const p = db.players.find((x) => x.id === b.pid);
+        const u = db.users.find((y) => y.id === (p == null ? void 0 : p.parent_id));
+        return /* @__PURE__ */ React.createElement("div", { key: b.id, className: "p-3 flex flex-wrap items-center gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-[150px]" }, /* @__PURE__ */ React.createElement("span", { className: "font-semibold" }, p == null ? void 0 : p.name), " ", /* @__PURE__ */ React.createElement("span", { className: "text-mute text-[14px]" }, p == null ? void 0 : p.cat, (u == null ? void 0 : u.phone) ? ` \xB7 ${u.phone}` : "")), b.status === "cancelled" ? /* @__PURE__ */ React.createElement(Badge, { tone: "mute" }, "Odhl\xE1sen\xFD", b.cancelledAt ? ` \xB7 ${fmtDay(b.cancelledAt)} ${fmtTime(b.cancelledAt)}` : "") : /* @__PURE__ */ React.createElement(Badge, { tone: "ok" }, "Prihl\xE1sen\xFD"));
+      }) : /* @__PURE__ */ React.createElement("div", { className: "p-3 text-mute" }, "Zatia\u013E nikto nie je prihl\xE1sen\xFD.")));
+    }), !list.length && /* @__PURE__ */ React.createElement(Card, { className: "p-6 text-mute" }, "\u017Diadne tr\xE9ningy v tomto zozname.")));
+  }, CoachPayments2 = function({ db, A }) {
+    const [f, setF] = useState("open");
+    const all = [...db.payments].filter((p) => p.kind !== "adjust" && p.status !== "void").sort((a, b) => ({ pending: 0, unpaid: 1, paid: 2 })[a.status] - { pending: 0, unpaid: 1, paid: 2 }[b.status] || new Date(b.at) - new Date(a.at));
+    const list = all.filter((p) => f === "all" || (f === "open" ? p.status !== "paid" : p.status === f));
+    const sum = (st) => all.filter((p) => p.status === st).reduce((a, p) => a + p.amount, 0);
+    const now = /* @__PURE__ */ new Date();
+    const month = all.filter((p) => p.status === "paid" && p.paidAt && new Date(p.paidAt).getMonth() === now.getMonth() && new Date(p.paidAt).getFullYear() === now.getFullYear()).reduce((a, p) => a + p.amount, 0);
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(H, { sub: "Dobrovo\u013En\xE9 pr\xEDspevky cez QR k\xF3d. Po prijat\xED na \xFA\u010Det ich potvr\u010Fte." }, "Pr\xEDspevky"), /* @__PURE__ */ React.createElement("div", { className: "flex justify-end -mt-2 mb-3" }, /* @__PURE__ */ React.createElement(Btn2, { v: "danger", className: "!min-h-[40px]", onClick: A.askResetPay }, /* @__PURE__ */ React.createElement(Icon2, { n: "RotateCcw", s: 16 }), "Resetova\u0165 pr\xEDspevky")), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 md:grid-cols-3 gap-3 mb-5" }, [["\u010Cak\xE1 na potvrdenie", sum("pending"), "text-amber-300"], ["Prijat\xE9 tento mesiac", month, "text-gold"], ["Prijat\xE9 spolu", sum("paid"), "text-emerald-300"]].map(([l, v, c]) => /* @__PURE__ */ React.createElement(Card, { key: l, className: "p-4" }, /* @__PURE__ */ React.createElement("div", { className: "text-[13px] text-mute" }, l), /* @__PURE__ */ React.createElement("div", { className: "disp text-[32px] font-extrabold nowrap " + c }, eur(v))))), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2 mb-3" }, [["open", "Otvoren\xE9"], ["pending", "\u010Cak\xE1 na potvrdenie"], ["paid", "Prijat\xE9"], ["all", "V\u0161etky"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setF(k), className: "min-h-[40px] px-4 rounded-full font-semibold ring-1 " + (f === k ? "bg-gold text-black ring-gold" : "ring-line text-mute hover:text-white") }, l))), /* @__PURE__ */ React.createElement(Card, { className: "divide-y divide-line" }, list.map((x) => {
+      const p = db.players.find((y) => y.id === x.pid);
+      return /* @__PURE__ */ React.createElement("div", { key: x.id, className: "p-3 md:p-4 flex flex-wrap items-center gap-x-3 gap-y-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-[190px]" }, /* @__PURE__ */ React.createElement("div", { className: "font-semibold" }, (p == null ? void 0 : p.name) || "Bez priradenia"), /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-mute" }, x.label, " \xB7 VS ", x.vs, " \xB7 ", fmtDay(x.at)), x.note && /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-mute" }, "\u201E", x.note, "\u201C")), /* @__PURE__ */ React.createElement("div", { className: "disp text-xl font-bold nowrap" }, eur(x.amount)), /* @__PURE__ */ React.createElement(PayBadge, { p: x }), x.status === "pending" && /* @__PURE__ */ React.createElement(Btn2, { v: "ok", className: "!min-h-[40px]", onClick: () => A.confirmPay(x.id) }, /* @__PURE__ */ React.createElement(Icon2, { n: "Check", s: 16 }), "Potvrdi\u0165 prijatie"), x.status === "unpaid" && /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", className: "!min-h-[40px]", onClick: () => A.confirmPay(x.id) }, "Ozna\u010Di\u0165 ako prijat\xE9"), /* @__PURE__ */ React.createElement("button", { onClick: () => A.askDelPay(x.id), "aria-label": "Zmaza\u0165 pr\xEDspevok", className: "w-10 h-10 grid place-items-center rounded-lg text-mute hover:text-red-300 hover:bg-red-500/10" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Trash2", s: 16 })));
+    }), !list.length && /* @__PURE__ */ React.createElement("div", { className: "p-5 text-mute" }, "Ni\u010D na potvrdenie.")));
+  }, CoachPlayers2 = function({ db, now, A }) {
+    var _a;
+    const [sel, setSel] = useState((_a = db.players[0]) == null ? void 0 : _a.id);
+    const p = db.players.find((x) => x.id === sel) || db.players[0];
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(H, { sub: "Preh\u013Ead hr\xE1\u010Dov, ich rodi\u010Dov a dobrovo\u013En\xFDch pr\xEDspevkov." }, "Hr\xE1\u010Di"), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2 overflow-x-auto pb-2 mb-4" }, db.players.map((x) => {
+      const u = db.users.find((y) => (y.playerIds || []).includes(x.id));
+      return /* @__PURE__ */ React.createElement("button", { key: x.id, onClick: () => setSel(x.id), className: "flex-none text-left rounded-2xl p-3 ring-1 min-w-[180px] " + ((p == null ? void 0 : p.id) === x.id ? "bg-gold/10 ring-gold" : "bg-card ring-line") }, /* @__PURE__ */ React.createElement("div", { className: "font-bold" }, x.name), /* @__PURE__ */ React.createElement("div", { className: "text-[13px] text-mute" }, x.cat, " \xB7 ", x.pos), u && /* @__PURE__ */ React.createElement("div", { className: "text-[13px] text-mute break-all" }, u.email, u.phone ? ` \xB7 ${u.phone}` : ""));
+    }), /* @__PURE__ */ React.createElement("button", { onClick: A.askPlayer, className: "flex-none rounded-2xl p-3 ring-1 ring-line text-mute min-w-[140px] flex items-center justify-center gap-2 hover:text-white" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Plus", s: 18 }), "Prida\u0165 hr\xE1\u010Da")), p ? /* @__PURE__ */ React.createElement(PlayerCard2, { db, now, p, A, admin: true }) : /* @__PURE__ */ React.createElement(Card, { className: "p-6 text-mute" }, "Zatia\u013E \u017Eiadni hr\xE1\u010Di. Pridajte prv\xE9ho hr\xE1\u010Da tla\u010Didlom vy\u0161\u0161ie, alebo ich pridaj\xFA rodi\u010Dia v klientskej z\xF3ne."));
+  }, Settings2 = function({ db, A, links, me }) {
+    const st = db.settings;
+    const c = st.contact || {};
+    const [f, setF] = useState({ iban: st.iban, receiver: st.receiver, base: st.baseUrl || "", wa: c.wa || "", phone: c.phone || "", email: c.email || "", ig: c.ig || "", fb: c.fb || "" });
+    const fileRef = useRef();
+    const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(H, { sub: "Platobn\xE9 \xFAdaje pre pr\xEDspevky, kontakty, logo a odkazy pre tr\xE9nera a klientov." }, "Nastavenia"), /* @__PURE__ */ React.createElement("div", { className: "grid gap-5 lg:grid-cols-2" }, /* @__PURE__ */ React.createElement(Card, { className: "p-4 md:p-5 grid gap-3 content-start" }, /* @__PURE__ */ React.createElement("h2", { className: "disp text-xl font-bold" }, "Platobn\xE9 \xFAdaje"), /* @__PURE__ */ React.createElement("p", { className: "text-[14px] text-mute" }, "Pou\u017Eij\xFA sa v QR k\xF3de pre dobrovo\u013En\xE9 pr\xEDspevky."), /* @__PURE__ */ React.createElement(Field, { label: "IBAN pr\xEDjemcu" }, /* @__PURE__ */ React.createElement("input", { className: inp + " font-mono", value: f.iban, onChange: set("iban") })), /* @__PURE__ */ React.createElement(Field, { label: "N\xE1zov pr\xEDjemcu" }, /* @__PURE__ */ React.createElement("input", { className: inp, value: f.receiver, onChange: set("receiver") })), /* @__PURE__ */ React.createElement(Btn2, { onClick: () => A.saveSettings({ iban: cleanIban(f.iban), receiver: f.receiver }) }, "Ulo\u017Ei\u0165 platobn\xE9 \xFAdaje")), /* @__PURE__ */ React.createElement(Card, { className: "p-4 md:p-5 grid gap-3 content-start" }, /* @__PURE__ */ React.createElement("h2", { className: "disp text-xl font-bold" }, "Kontakt a soci\xE1lne siete"), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(Field, { label: "WhatsApp" }, /* @__PURE__ */ React.createElement("input", { className: inp, type: "tel", value: f.wa, onChange: set("wa") })), /* @__PURE__ */ React.createElement(Field, { label: "Telef\xF3n" }, /* @__PURE__ */ React.createElement("input", { className: inp, type: "tel", value: f.phone, onChange: set("phone") }))), /* @__PURE__ */ React.createElement(Field, { label: "E-mail" }, /* @__PURE__ */ React.createElement("input", { className: inp, type: "email", value: f.email, onChange: set("email") })), /* @__PURE__ */ React.createElement(Field, { label: "Instagram (odkaz)" }, /* @__PURE__ */ React.createElement("input", { className: inp, value: f.ig, onChange: set("ig") })), /* @__PURE__ */ React.createElement(Field, { label: "Facebook (odkaz)" }, /* @__PURE__ */ React.createElement("input", { className: inp, value: f.fb, onChange: set("fb") })), /* @__PURE__ */ React.createElement(Btn2, { onClick: () => A.saveSettings({ contact: { wa: f.wa.trim(), phone: f.phone.trim(), email: f.email.trim(), ig: f.ig.trim(), fb: f.fb.trim() } }) }, "Ulo\u017Ei\u0165 kontakty")), /* @__PURE__ */ React.createElement(Card, { className: "p-4 md:p-5 grid gap-3 content-start" }, /* @__PURE__ */ React.createElement("h2", { className: "disp text-xl font-bold" }, "Logo a ikona aplik\xE1cie"), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-4" }, /* @__PURE__ */ React.createElement(Logo2, { src: st.logo || R + "logo.png", size: 88 }), /* @__PURE__ */ React.createElement("div", { className: "text-[15px] text-mute" }, "Logo sa zobrazuje v hlavi\u010Dke, na karte hr\xE1\u010Da a ako ikona pri \u201EPrida\u0165 na plochu\u201C. ", st.logo ? "Pou\u017E\xEDva sa nahran\xE9 logo." : "Pou\u017E\xEDva sa predvolen\xE9 logo.")), /* @__PURE__ */ React.createElement("input", { ref: fileRef, type: "file", accept: "image/png,image/jpeg", className: "hidden", onChange: (e) => {
+      const fl = e.target.files[0];
+      if (fl) A.uploadLogo(fl);
+      e.target.value = "";
+    } }), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2" }, /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: () => fileRef.current.click() }, /* @__PURE__ */ React.createElement(Icon2, { n: "Upload", s: 18 }), "Nahra\u0165 logo (PNG/JPG)"), st.logo && /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: () => A.saveSettings({ logo: null }) }, "Obnovi\u0165 predvolen\xE9"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: A.openInstall }, /* @__PURE__ */ React.createElement(Icon2, { n: "Smartphone", s: 18 }), "N\xE1h\u013Ead ikony"))), /* @__PURE__ */ React.createElement(Card, { className: "p-4 md:p-5 grid gap-3 content-start" }, /* @__PURE__ */ React.createElement("h2", { className: "disp text-xl font-bold" }, "Odkazy na aplik\xE1ciu"), /* @__PURE__ */ React.createElement(Field, { label: "Adresa aplik\xE1cie", hint: "Nechajte pr\xE1zdne \u2013 appka pou\u017Eije adresu, na ktorej be\u017E\xED." }, /* @__PURE__ */ React.createElement("input", { className: inp, value: f.base, onChange: set("base"), onBlur: () => A.saveSettings({ baseUrl: f.base.trim() }), placeholder: "https://\u2026" })), /* @__PURE__ */ React.createElement(LinkRow2, { label: "Link pre tr\xE9nera (Admin)", url: links.admin, onOpen: () => A.go("admin"), A }), /* @__PURE__ */ React.createElement(LinkRow2, { label: "Link pre klientov", url: links.client, onOpen: () => A.go("client"), A })), /* @__PURE__ */ React.createElement(Accounts2, { db, A, me }), /* @__PURE__ */ React.createElement(Card, { className: "p-4 md:p-5 lg:col-span-2 flex flex-wrap items-center gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-[220px]" }, /* @__PURE__ */ React.createElement("div", { className: "font-bold" }, "D\xE1ta aplik\xE1cie"), /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-mute" }, "V\u0161etky zmeny sa ukladaj\xFA v tomto prehliada\u010Di. Vymazanie odstr\xE1ni hr\xE1\u010Dov, tr\xE9ningy, pr\xEDspevky a feedback; nastavenia, logo a \xFA\u010Dty zostan\xFA.")), /* @__PURE__ */ React.createElement(Btn2, { v: "danger", onClick: A.askReset }, /* @__PURE__ */ React.createElement(Icon2, { n: "Trash2", s: 18 }), "Vymaza\u0165 v\u0161etky d\xE1ta"))));
+  }, LinkRow2 = function({ label, url, onOpen, A }) {
+    return /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-coal ring-1 ring-line p-3" }, /* @__PURE__ */ React.createElement("div", { className: "font-semibold" }, label), /* @__PURE__ */ React.createElement("div", { className: "font-mono text-[13px] text-mute break-all my-1" }, url), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2" }, /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", className: "!min-h-[40px]", onClick: () => A.copy(url, "Odkaz skop\xEDrovan\xFD") }, /* @__PURE__ */ React.createElement(Icon2, { n: "Copy", s: 16 }), "Kop\xEDrova\u0165"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", className: "!min-h-[40px]", onClick: onOpen }, "Prepn\xFA\u0165 na tento poh\u013Ead")));
+  }, InstallModal2 = function({ logo, onClose, prompt, onPrompt }) {
+    const apps = ["#3b82f6", "#22c55e", "#f97316", "#a855f7", "#ef4444", "#14b8a6", "#64748b"];
+    return /* @__PURE__ */ React.createElement(Modal2, { title: "Prida\u0165 appku na plochu", onClose, wide: true }, /* @__PURE__ */ React.createElement("div", { className: "grid md:grid-cols-[220px_minmax(0,1fr)] gap-5" }, /* @__PURE__ */ React.createElement("div", { className: "mx-auto w-[210px] rounded-[34px] p-3 ring-4 ring-zinc-700", style: { background: "linear-gradient(180deg,#1e293b,#0f172a)" } }, /* @__PURE__ */ React.createElement("div", { className: "text-center text-[13px] text-white/70 mb-3" }, "9:41"), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-4 gap-3" }, apps.map((c, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "grid gap-1 justify-items-center" }, /* @__PURE__ */ React.createElement("div", { className: "w-10 h-10 rounded-xl", style: { background: c, opacity: 0.55 } }), /* @__PURE__ */ React.createElement("div", { className: "h-1.5 w-8 rounded bg-white/20" }))), /* @__PURE__ */ React.createElement("div", { className: "grid gap-1 justify-items-center" }, /* @__PURE__ */ React.createElement("div", { className: "w-10 h-10 rounded-xl overflow-hidden bg-black ring-2 ring-gold" }, /* @__PURE__ */ React.createElement(Logo2, { src: logo, size: 40, ring: false })), /* @__PURE__ */ React.createElement("div", { className: "text-[9px] text-white leading-none" }, "SharpSkates"))), /* @__PURE__ */ React.createElement("div", { className: "h-24" })), /* @__PURE__ */ React.createElement("div", { className: "grid gap-4 content-start" }, prompt && /* @__PURE__ */ React.createElement(Btn2, { onClick: onPrompt }, /* @__PURE__ */ React.createElement(Icon2, { n: "Download", s: 18 }), "In\u0161talova\u0165 aplik\xE1ciu"), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "font-bold flex items-center gap-2" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Smartphone", s: 18, c: "text-gold" }), "iPhone (Safari)"), /* @__PURE__ */ React.createElement("ol", { className: "list-decimal pl-5 text-[15px] text-mute mt-1 space-y-0.5" }, /* @__PURE__ */ React.createElement("li", null, "Otvorte odkaz v prehliada\u010Di Safari."), /* @__PURE__ */ React.createElement("li", null, "\u0164uknite na ", /* @__PURE__ */ React.createElement("b", { className: "text-white" }, "Zdie\u013Ea\u0165"), " (\u0161tvorec so \u0161\xEDpkou)."), /* @__PURE__ */ React.createElement("li", null, "Zvo\u013Ete ", /* @__PURE__ */ React.createElement("b", { className: "text-white" }, "Prida\u0165 na plochu"), " a potvr\u010Fte ", /* @__PURE__ */ React.createElement("b", { className: "text-white" }, "Prida\u0165"), "."))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "font-bold flex items-center gap-2" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Smartphone", s: 18, c: "text-gold" }), "Android (Chrome)"), /* @__PURE__ */ React.createElement("ol", { className: "list-decimal pl-5 text-[15px] text-mute mt-1 space-y-0.5" }, /* @__PURE__ */ React.createElement("li", null, "Otvorte odkaz v prehliada\u010Di Chrome."), /* @__PURE__ */ React.createElement("li", null, "\u0164uknite na ", /* @__PURE__ */ React.createElement("b", { className: "text-white" }, "Menu \u22EE"), " vpravo hore."), /* @__PURE__ */ React.createElement("li", null, "Zvo\u013Ete ", /* @__PURE__ */ React.createElement("b", { className: "text-white" }, "Prida\u0165 na plochu"), " alebo ", /* @__PURE__ */ React.createElement("b", { className: "text-white" }, "In\u0161talova\u0165 aplik\xE1ciu"), "."))), /* @__PURE__ */ React.createElement("p", { className: "text-[13px] text-mute" }, "Ikona na ploche pou\u017E\xEDva logo SharpSkates. Vlastn\xE9 logo m\xF4\u017Ee tr\xE9ner nahra\u0165 v Nastaveniach."))));
+  }, IField2 = function({ label, icon, right, ...r }) {
+    return /* @__PURE__ */ React.createElement("label", { className: "block" }, /* @__PURE__ */ React.createElement("span", { className: "block text-[13px] font-semibold text-mute mb-1" }, label), /* @__PURE__ */ React.createElement("span", { className: "relative block" }, /* @__PURE__ */ React.createElement("span", { className: "absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none" }, /* @__PURE__ */ React.createElement(Icon2, { n: icon, s: 18 })), /* @__PURE__ */ React.createElement("input", { ...r, className: inp + " pl-10" + (right ? " pr-12" : "") }), right && /* @__PURE__ */ React.createElement("span", { className: "absolute right-1 top-1/2 -translate-y-1/2" }, right)));
+  }, PwField2 = function({ label, value, onChange, autoComplete = "current-password", meter }) {
+    const [show, setShow] = useState(false);
+    const sc = pwScore(value);
+    return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(
+      IField2,
+      {
+        label,
+        icon: ["LockKeyhole", "Lock"],
+        type: show ? "text" : "password",
+        value,
+        onChange,
+        autoComplete,
+        required: true,
+        right: /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setShow(!show), "aria-label": show ? "Skry\u0165 heslo" : "Zobrazi\u0165 heslo", className: "w-10 h-10 grid place-items-center rounded-lg text-mute hover:text-white" }, /* @__PURE__ */ React.createElement(Icon2, { n: show ? "EyeOff" : "Eye", s: 18 }))
+      }
+    ), meter && value && /* @__PURE__ */ React.createElement("div", { className: "mt-2" }, /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-4 gap-1" }, [1, 2, 3, 4].map((i) => /* @__PURE__ */ React.createElement("span", { key: i, className: "h-1.5 rounded-full " + (i <= sc ? sc < 2 ? "bg-red-400" : sc < 3 ? "bg-amber-400" : "bg-emerald-400" : "bg-white/10") }))), /* @__PURE__ */ React.createElement("div", { className: "text-[13px] text-mute mt-1" }, "Sila hesla: ", ["ve\u013Emi slab\xE9", "slab\xE9", "stredn\xE9", "dobr\xE9", "siln\xE9"][sc], " \xB7 aspo\u0148 6 znakov, ide\xE1lne 10+ s p\xEDsmenami a \u010D\xEDslicami")));
+  }, AuthShell2 = function({ logo, title, sub, children, foot }) {
+    return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen grid place-items-center px-4 py-10", style: { paddingTop: "calc(env(safe-area-inset-top) + 32px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 32px)", background: "radial-gradient(80% 50% at 50% 0%,rgba(234,179,8,.16),transparent 60%),#09090B" } }, /* @__PURE__ */ React.createElement("div", { className: "w-full max-w-[420px]" }, /* @__PURE__ */ React.createElement("div", { className: "grid justify-items-center text-center mb-6" }, /* @__PURE__ */ React.createElement("div", { className: "rounded-full p-1.5", style: { boxShadow: "0 0 0 1px rgba(212,160,36,.5),0 20px 60px -10px rgba(234,179,8,.35)" } }, /* @__PURE__ */ React.createElement(Logo2, { src: logo, size: 112, ring: false })), /* @__PURE__ */ React.createElement("div", { className: "disp text-[40px] font-extrabold mt-4" }, "Sharp", /* @__PURE__ */ React.createElement("span", { className: "text-gold" }, "Skates")), /* @__PURE__ */ React.createElement("div", { className: "text-mute" }, sub)), /* @__PURE__ */ React.createElement("div", { className: "sheet bg-card border border-line rounded-3xl p-5 md:p-6 shadow-2xl" }, title && /* @__PURE__ */ React.createElement("h1", { className: "disp text-[28px] font-bold mb-4" }, title), children), foot && /* @__PURE__ */ React.createElement("div", { className: "text-center text-[14px] text-mute mt-5 grid gap-2" }, foot)));
+  }, AuthScreen2 = function({ settings, link, A, logo, note, hasAdmin }) {
+    const zone = link === "admin" ? "coach" : "client";
+    const generic = false;
+    const [tab, setTab] = useState("login");
+    useEffect(() => {
+      setTab("login");
+      setErr("");
+    }, [link]);
+    const [f, setF] = useState({ name: "", login: "", phone: "", pass: "", pass2: "", gdpr: false });
+    const [err, setErr] = useState("");
+    const [busy, setBusy] = useState(false);
+    const set = (k) => (e) => setF({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+    const t = zone === "coach" && hasAdmin === false ? "setup" : tab;
+    const go = (x) => {
+      setTab(x);
+      setErr("");
+    };
+    const submit = async (e) => {
+      e.preventDefault();
+      setErr("");
+      if (t === "register" && !f.name.trim()) return setErr("Zadajte meno a priezvisko.");
+      if (!f.login.trim()) return setErr(zone === "coach" || generic ? "Zadajte e-mail alebo prihlasovacie meno." : "Zadajte e-mail.");
+      if (t === "register" && !emailOk(normEmail(f.login))) return setErr("Zadajte platn\xFD e-mail.");
+      if (t === "setup" && !/^[a-zA-Z0-9._-]{3,}$/.test(f.login.trim()) && !emailOk(normEmail(f.login))) return setErr("Prihlasovacie meno m\xF4\u017Ee obsahova\u0165 p\xEDsmen\xE1, \u010D\xEDslice, bodku, poml\u010Dku (min. 3 znaky).");
+      if (t !== "login") {
+        if (f.pass.length < 6) return setErr("Heslo mus\xED ma\u0165 aspo\u0148 6 znakov.");
+        if (f.pass !== f.pass2) return setErr("Hesl\xE1 sa nezhoduj\xFA.");
+      }
+      if (t === "register" && !f.gdpr) return setErr("Pre registr\xE1ciu je potrebn\xFD s\xFAhlas so spracovan\xEDm osobn\xFDch \xFAdajov.");
+      setBusy(true);
+      let m = null;
+      try {
+        m = t === "login" ? await A.login(f.login, f.pass, generic ? "any" : zone) : t === "register" ? await A.register(f) : await A.setupAdmin(f);
+      } catch (x) {
+        m = skErr(x);
+      }
+      setBusy(false);
+      if (m) setErr(m);
+    };
+    const c = settings.contact || {};
+    const foot = /* @__PURE__ */ React.createElement(React.Fragment, null, zone === "coach" ? /* @__PURE__ */ React.createElement("span", null, "Rodi\u010Dia a hr\xE1\u010Di sa prihlasuj\xFA cez odkaz pre klientov.") : /* @__PURE__ */ React.createElement("span", null, "\xDA\u010Det si vytvor\xEDte v z\xE1lo\u017Eke Registr\xE1cia."), generic && /* @__PURE__ */ React.createElement("span", null, "Tr\xE9ner alebo admin? Prihl\xE1ste sa tu svoj\xEDm menom alebo e-mailom \u2013 appka v\xE1s presmeruje."), /* @__PURE__ */ React.createElement("span", { className: "flex justify-center mt-1" }, /* @__PURE__ */ React.createElement(SocialRow2, { c })));
+    const sub = zone === "coach" ? "Tr\xE9nersk\xE1 z\xF3na" : "Hokejov\xE1 \u0161kola \xB7 klientska z\xF3na";
+    if (t === "forgot") return /* @__PURE__ */ React.createElement(AuthShell2, { logo, title: "Zabudnut\xE9 heslo", sub, foot }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4 text-[15px]" }, zone === "coach" ? /* @__PURE__ */ React.createElement("p", null, "Tr\xE9ner: po\u017Eiadajte hlavn\xE9ho admina, nastav\xED v\xE1m do\u010Dasn\xE9 heslo. Hlavn\xFD admin si heslo zmen\xED v Supabase (Authentication \u2192 Users).") : /* @__PURE__ */ React.createElement("p", null, "Nap\xED\u0161te tr\xE9nerovi \u2013 nastav\xED v\xE1m ", /* @__PURE__ */ React.createElement("b", null, "do\u010Dasn\xE9 heslo"), ", ktor\xE9 si po prihl\xE1sen\xED zmen\xEDte.", c.wa && /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("a", { className: "text-gold underline", href: waLink(c.wa), target: "_blank", rel: "noopener noreferrer" }, "Nap\xEDsa\u0165 na WhatsApp"))), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: () => go("login") }, "Sp\xE4\u0165 na prihl\xE1senie")));
+    if (hasAdmin === null && zone === "coach") return /* @__PURE__ */ React.createElement(AuthShell2, { logo, sub }, /* @__PURE__ */ React.createElement("div", { className: "text-center text-mute py-6" }, "Na\u010D\xEDtavam\u2026"));
+    return /* @__PURE__ */ React.createElement(AuthShell2, { logo, title: zone === "client" ? null : t === "setup" ? "Vytvorte hlavn\xFD admin \xFA\u010Det" : "Prihl\xE1senie tr\xE9nera", sub, foot }, zone === "client" && /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 rounded-xl bg-coal ring-1 ring-line p-1 mb-5", role: "tablist" }, [["login", "Prihl\xE1senie"], ["register", "Registr\xE1cia"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, role: "tab", "aria-selected": t === k, onClick: () => go(k), className: "min-h-[44px] rounded-lg font-semibold " + (t === k ? "bg-gold text-black" : "text-mute") }, l))), note && /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-amber-500/10 ring-1 ring-amber-500/30 text-amber-100 p-3 text-[15px] mb-4" }, note), t === "setup" && /* @__PURE__ */ React.createElement("p", { className: "text-mute text-[15px] mb-4" }, "Prv\xE9 spustenie. Hlavn\xFD admin m\xF4\u017Ee v\u0161etko: tr\xE9ningy, pr\xEDspevky, hr\xE1\u010Dov, nastavenia a \xFA\u010Dty tr\xE9nerov. Vytvori\u0165 ho mo\u017Eno iba raz."), /* @__PURE__ */ React.createElement("form", { onSubmit: submit, className: "grid gap-4", noValidate: true }, (t === "register" || t === "setup") && /* @__PURE__ */ React.createElement(IField2, { label: t === "setup" ? "Meno a priezvisko (nepovinn\xE9)" : "Meno a priezvisko", icon: "User", value: f.name, onChange: set("name"), autoComplete: "name", placeholder: t === "setup" ? "napr. Marek Macko" : "meno rodi\u010Da" }), /* @__PURE__ */ React.createElement(IField2, { label: zone === "coach" ? t === "setup" ? "Prihlasovacie meno" : "E-mail alebo prihlasovacie meno" : generic && t === "login" ? "E-mail alebo prihlasovacie meno" : "E-mail", icon: zone === "coach" ? "User" : "Mail", type: zone === "coach" || generic && t === "login" ? "text" : "email", inputMode: zone === "coach" || generic && t === "login" ? "text" : "email", autoCapitalize: "none", value: f.login, onChange: set("login"), autoComplete: t === "login" ? "username" : zone === "coach" ? "username" : "email", placeholder: zone === "coach" ? "napr. Mackoadmin" : "meno@email.sk" }), t === "register" && /* @__PURE__ */ React.createElement(IField2, { label: "Telef\xF3n (nepovinn\xE9)", icon: "Phone", type: "tel", value: f.phone, onChange: set("phone"), autoComplete: "tel", placeholder: "+421 9xx xxx xxx" }), /* @__PURE__ */ React.createElement(PwField2, { label: "Heslo", value: f.pass, onChange: set("pass"), autoComplete: t === "login" ? "current-password" : "new-password", meter: t !== "login" }), t !== "login" && /* @__PURE__ */ React.createElement(PwField2, { label: "Zopakujte heslo", value: f.pass2, onChange: set("pass2"), autoComplete: "new-password" }), t === "register" && /* @__PURE__ */ React.createElement("label", { className: "flex items-start gap-3 text-[15px]" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: f.gdpr, onChange: set("gdpr"), className: "mt-1 w-5 h-5 accent-yellow-500" }), /* @__PURE__ */ React.createElement("span", null, "S\xFAhlas\xEDm so spracovan\xEDm osobn\xFDch \xFAdajov na \xFA\u010Dely prihlasovania na tr\xE9ningy a komunik\xE1cie s tr\xE9nerom.")), t === "login" && /* @__PURE__ */ React.createElement("div", { className: "flex justify-end" }, /* @__PURE__ */ React.createElement("button", { type: "button", className: "text-gold font-semibold text-[15px] min-h-[44px]", onClick: () => go("forgot") }, "Zabudli ste heslo?")), /* @__PURE__ */ React.createElement(Err, { m: err }), /* @__PURE__ */ React.createElement(Btn2, { type: "submit", disabled: busy, className: "w-full text-[17px]" }, busy ? "Moment\u2026" : t === "login" ? "Prihl\xE1si\u0165 sa" : t === "register" ? "Vytvori\u0165 \xFA\u010Det" : "Vytvori\u0165 admin \xFA\u010Det")));
+  }, ForceChange2 = function({ me, A, logo }) {
+    const [a, setA] = useState("");
+    const [b, setB] = useState("");
+    const [err, setErr] = useState("");
+    const [busy, setBusy] = useState(false);
+    return /* @__PURE__ */ React.createElement(AuthShell2, { logo, title: "Nastavte si nov\xE9 heslo", sub: `Prihl\xE1sen\xFD: ${shownLogin(me.email)}`, foot: /* @__PURE__ */ React.createElement("button", { className: "underline", onClick: A.logout }, "Odhl\xE1si\u0165 sa") }, /* @__PURE__ */ React.createElement("p", { className: "text-mute text-[15px] mb-4" }, "Prihl\xE1sili ste sa do\u010Dasn\xFDm heslom. Pred pokra\u010Dovan\xEDm si zvo\u013Ete vlastn\xE9 heslo."), /* @__PURE__ */ React.createElement("form", { className: "grid gap-4", onSubmit: async (e) => {
+      e.preventDefault();
+      if (a.length < 6) return setErr("Heslo mus\xED ma\u0165 aspo\u0148 6 znakov.");
+      if (a !== b) return setErr("Hesl\xE1 sa nezhoduj\xFA.");
+      setBusy(true);
+      const m = await A.changePass("", a, true);
+      setBusy(false);
+      if (m) setErr(m);
+    } }, /* @__PURE__ */ React.createElement(PwField2, { label: "Nov\xE9 heslo", value: a, onChange: (e) => setA(e.target.value), autoComplete: "new-password", meter: true }), /* @__PURE__ */ React.createElement(PwField2, { label: "Zopakujte heslo", value: b, onChange: (e) => setB(e.target.value), autoComplete: "new-password" }), /* @__PURE__ */ React.createElement(Err, { m: err }), /* @__PURE__ */ React.createElement(Btn2, { type: "submit", disabled: busy }, "Ulo\u017Ei\u0165 heslo a pokra\u010Dova\u0165")));
+  }, PinScreen2 = function({ me, A, logo }) {
+    const [p, setP] = useState("");
+    const [bad, setBad] = useState(0);
+    const [shake, setShake] = useState(false);
+    const press = async (d) => {
+      if (p.length >= 4) return;
+      const v = p + d;
+      setP(v);
+      if (v.length === 4) {
+        const ok = await A.unlock(v);
+        if (!ok) {
+          const n = bad + 1;
+          setBad(n);
+          setShake(true);
+          setTimeout(() => {
+            setShake(false);
+            setP("");
+          }, 450);
+          if (n >= 5) A.logout();
+        }
+      }
+    };
+    useEffect(() => {
+      const k = (e) => {
+        if (/^\d$/.test(e.key)) press(e.key);
+        else if (e.key === "Backspace") setP((x) => x.slice(0, -1));
+      };
+      window.addEventListener("keydown", k);
+      return () => window.removeEventListener("keydown", k);
+    });
+    return /* @__PURE__ */ React.createElement(AuthShell2, { logo, sub: `Vitajte sp\xE4\u0165, ${(me.name || shownLogin(me.email)).split(" ")[0]}`, foot: /* @__PURE__ */ React.createElement("button", { className: "underline min-h-[44px]", onClick: A.logout }, "Prihl\xE1si\u0165 sa heslom") }, /* @__PURE__ */ React.createElement("div", { className: "text-center font-semibold" }, "Zadajte PIN"), /* @__PURE__ */ React.createElement("div", { className: "flex justify-center gap-4 my-5 " + (shake ? "animate-pulse" : ""), "aria-live": "polite" }, [0, 1, 2, 3].map((i) => /* @__PURE__ */ React.createElement("span", { key: i, className: "w-4 h-4 rounded-full ring-2 " + (i < p.length ? shake ? "bg-red-400 ring-red-400" : "bg-gold ring-gold" : "ring-zinc-600") }))), bad > 0 && /* @__PURE__ */ React.createElement("div", { className: "text-center text-red-300 text-[14px] -mt-2 mb-3" }, "Nespr\xE1vny PIN \xB7 zost\xE1va ", 5 - bad, " ", 5 - bad === 1 ? "pokus" : "pokusy"), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-3 max-w-[280px] mx-auto" }, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "\u232B"].map((d, i) => d === "" ? /* @__PURE__ */ React.createElement("span", { key: i }) : /* @__PURE__ */ React.createElement("button", { key: i, onClick: () => d === "\u232B" ? setP(p.slice(0, -1)) : press(d), "aria-label": d === "\u232B" ? "Zmaza\u0165" : d, className: "h-16 rounded-2xl bg-coal ring-1 ring-line disp text-[28px] font-bold hover:bg-white/10 active:bg-gold active:text-black" }, d === "\u232B" ? /* @__PURE__ */ React.createElement(Icon2, { n: "Delete", s: 22, c: "mx-auto" }) : d))));
+  }, Accounts2 = function({ db, A, me }) {
+    const coaches = db.users.filter((u) => u.role === "coach");
+    const parents = db.users.filter((u) => u.role === "parent");
+    const [nf, setNf] = useState({ name: "", login: "", pass: "" });
+    const [err, setErr] = useState("");
+    const [busy, setBusy] = useState(false);
+    const row = (u) => /* @__PURE__ */ React.createElement("div", { key: u.id, className: "py-3 flex flex-wrap items-center gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-[200px]" }, /* @__PURE__ */ React.createElement("div", { className: "font-semibold" }, u.name || shownLogin(u.email)), /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-mute break-all" }, shownLogin(u.email), u.phone ? ` \xB7 ${u.phone}` : ""), u.role === "parent" && /* @__PURE__ */ React.createElement("div", { className: "text-[14px]" }, (u.playerIds || []).map((id) => {
+      var _a;
+      return (_a = db.players.find((p) => p.id === id)) == null ? void 0 : _a.name;
+    }).filter(Boolean).join(", ") || /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "bez hr\xE1\u010Da"))), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", className: "!min-h-[40px]", onClick: () => A.resetUserPass(u.id) }, /* @__PURE__ */ React.createElement(Icon2, { n: ["KeyRound", "Key"], s: 16 }), "Do\u010Dasn\xE9 heslo"), u.role === "parent" ? /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", className: "!min-h-[40px]", onClick: () => A.setRole(u.id, "coach") }, "Urobi\u0165 tr\xE9nerom") : /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", className: "!min-h-[40px]", onClick: () => A.setRole(u.id, "parent") }, "Odobra\u0165 tr\xE9nera"), /* @__PURE__ */ React.createElement(Btn2, { v: "danger", className: "!min-h-[40px]", onClick: () => A.askDelUser(u.id) }, /* @__PURE__ */ React.createElement(Icon2, { n: "Trash2", s: 16 }), "Zmaza\u0165"));
+    return /* @__PURE__ */ React.createElement(Card, { className: "p-4 md:p-5 lg:col-span-2 grid gap-5" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h2", { className: "disp text-xl font-bold" }, "\xDA\u010Dty"), /* @__PURE__ */ React.createElement("p", { className: "text-[14px] text-mute" }, "Prihl\xE1sen\xFD ako ", /* @__PURE__ */ React.createElement("b", { className: "text-white" }, ROLE_LABEL[me.role]), " (", shownLogin(me.email), "). Tr\xE9neri m\xF4\u017Eu prid\xE1va\u0165 a upravova\u0165 tr\xE9ningy a vidie\u0165, kto je prihl\xE1sen\xFD.")), /* @__PURE__ */ React.createElement("section", null, /* @__PURE__ */ React.createElement("h3", { className: "font-bold mb-2" }, "Prida\u0165 tr\xE9nera"), /* @__PURE__ */ React.createElement("form", { className: "grid gap-3 sm:grid-cols-3", onSubmit: async (e) => {
+      e.preventDefault();
+      setErr("");
+      if (!nf.login.trim()) return setErr("Zadajte e-mail alebo prihlasovacie meno.");
+      if (nf.pass.length < 6) return setErr("Do\u010Dasn\xE9 heslo mus\xED ma\u0165 aspo\u0148 6 znakov.");
+      setBusy(true);
+      const m = await A.createCoach(nf);
+      setBusy(false);
+      if (m) setErr(m);
+      else setNf({ name: "", login: "", pass: "" });
+    } }, /* @__PURE__ */ React.createElement(Field, { label: "Meno a priezvisko" }, /* @__PURE__ */ React.createElement("input", { className: inp, value: nf.name, onChange: (e) => setNf({ ...nf, name: e.target.value }) })), /* @__PURE__ */ React.createElement(Field, { label: "E-mail alebo prihlasovacie meno" }, /* @__PURE__ */ React.createElement("input", { className: inp, autoCapitalize: "none", value: nf.login, onChange: (e) => setNf({ ...nf, login: e.target.value }) })), /* @__PURE__ */ React.createElement(Field, { label: "Do\u010Dasn\xE9 heslo", hint: "Tr\xE9ner si ho pri prvom prihl\xE1sen\xED zmen\xED." }, /* @__PURE__ */ React.createElement("input", { className: inp, type: "text", autoComplete: "off", value: nf.pass, onChange: (e) => setNf({ ...nf, pass: e.target.value }) })), /* @__PURE__ */ React.createElement("div", { className: "sm:col-span-3" }, /* @__PURE__ */ React.createElement(Err, { m: err })), /* @__PURE__ */ React.createElement("div", { className: "sm:col-span-3" }, /* @__PURE__ */ React.createElement(Btn2, { type: "submit", disabled: busy }, /* @__PURE__ */ React.createElement(Icon2, { n: "Plus", s: 18 }), busy ? "Vytv\xE1ram\u2026" : "Vytvori\u0165 tr\xE9nersk\xFD \xFA\u010Det")))), /* @__PURE__ */ React.createElement("section", null, /* @__PURE__ */ React.createElement("h3", { className: "font-bold" }, "Tr\xE9neri (", coaches.length, ")"), coaches.length ? /* @__PURE__ */ React.createElement("div", { className: "divide-y divide-line" }, coaches.map(row)) : /* @__PURE__ */ React.createElement("p", { className: "text-mute text-[15px]" }, "Zatia\u013E \u017Eiadny tr\xE9ner.")), /* @__PURE__ */ React.createElement("section", null, /* @__PURE__ */ React.createElement("h3", { className: "font-bold" }, "Rodi\u010Dia (", parents.length, ")"), parents.length ? /* @__PURE__ */ React.createElement("div", { className: "divide-y divide-line" }, parents.map(row)) : /* @__PURE__ */ React.createElement("p", { className: "text-mute text-[15px]" }, "Zatia\u013E sa nezaregistroval \u017Eiadny rodi\u010D. Po\u0161lite im odkaz pre klientov.")));
+  }, readMode2 = function() {
+    if (window.SS_ZONE) return window.SS_ZONE;
+    const h = (location.hash || "").replace("#", "").toLowerCase();
+    let q = "";
+    try {
+      q = (new URLSearchParams(location.search).get("role") || "").toLowerCase();
+    } catch (e) {
+    }
+    const v = h || q;
+    if (v === "admin" || v === "trener") return "admin";
+    if (v === "klient" || v === "client") return "client";
+    return null;
+  }, Splash2 = function({ text }) {
+    return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen grid place-items-center text-center px-6" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "disp text-[40px] font-extrabold text-gold" }, "SharpSkates"), /* @__PURE__ */ React.createElement("div", { className: "text-mute" }, text || "Na\u010D\xEDtavam\u2026")));
+  }, App2 = function() {
+    const [db, setDb] = useState(emptyDb);
+    const [authUser, setAuthUser] = useState(void 0);
+    const [me, setMe] = useState(null);
+    const [hasAdmin, setHasAdmin] = useState(null);
+    const [link, setLink] = useState(readMode2);
+    const [role, setRole] = useState(() => readMode2() || "client");
+    const [tab, setTab] = useState(null);
+    const [pid, setPid] = useState(null);
+    const [modal, setModal] = useState(null);
+    const [toast, setToast] = useState(null);
+    const [now, setNow] = useState(/* @__PURE__ */ new Date());
+    const [bip, setBip] = useState(null);
+    const [unlocked, setUnlocked] = useState(() => {
+      try {
+        return sessionStorage.getItem(ULK) === "1";
+      } catch (e) {
+        return false;
+      }
+    });
+    const [seen, setSeen] = useState(() => {
+      try {
+        return +localStorage.getItem(SKEY) || 0;
+      } catch (e) {
+        return 0;
+      }
+    });
+    const [banner, setBanner] = useState(() => {
+      try {
+        return !localStorage.getItem(BKEY);
+      } catch (e) {
+        return true;
+      }
+    });
+    const [loadErr, setLoadErr] = useState("");
+    const [pushOn, setPushOn] = useState(false);
+    useEffect(() => {
+      pushStatus().then(setPushOn);
+      if (pushSupported()) swReg().catch(() => {
+      });
+    }, []);
+    const meRef = useRef(null);
+    meRef.current = me;
+    const busyRef = useRef(false);
+    const say = (t, tone = "ok") => setToast({ t, tone, k: Date.now() });
+    useEffect(() => {
+      if (!toast) return;
+      const t = setTimeout(() => setToast(null), 3500);
+      return () => clearTimeout(t);
+    }, [toast]);
+    useEffect(() => {
+      const t = setInterval(() => setNow(/* @__PURE__ */ new Date()), 3e4);
+      return () => clearInterval(t);
+    }, []);
+    useEffect(() => {
+      const f = () => {
+        const m = readMode2();
+        if (m) {
+          setLink(m);
+          setRole(m);
+          setTab(null);
+        }
+      };
+      window.addEventListener("hashchange", f);
+      const b = (e) => {
+        e.preventDefault();
+        setBip(e);
+      };
+      window.addEventListener("beforeinstallprompt", b);
+      return () => {
+        window.removeEventListener("hashchange", f);
+        window.removeEventListener("beforeinstallprompt", b);
+      };
+    }, []);
+    const loadPublic = async () => {
+      var _a;
+      if (!sb) return;
+      try {
+        const [st, ha] = await Promise.all([sb.from("settings").select("*").eq("id", 1), sb.rpc("has_admin")]);
+        const sd = ((_a = (must(st) || [])[0]) == null ? void 0 : _a.data) || {};
+        const bs = baseSettings();
+        setDb((d) => ({ ...d, settings: { ...bs, ...sd, contact: { ...bs.contact, ...sd.contact || {} } } }));
+        setHasAdmin(!!must(ha));
+      } catch (e) {
+        setHasAdmin(true);
+        setLoadErr(skErr(e));
+      }
+    };
+    const refresh = async () => {
+      const u = meRef.current;
+      if (!sb || !u) return;
+      try {
+        setDb(await fetchAll(u));
+        setLoadErr("");
+      } catch (e) {
+        setLoadErr(skErr(e));
+      }
+    };
+    const loadMe = async (uid2) => {
+      const r = await sb.from("profiles").select("*").eq("id", uid2).maybeSingle();
+      const p = must(r);
+      if (!p) return null;
+      const m = { ...p, pin: pinGet(p.id) };
+      meRef.current = m;
+      setMe(m);
+      return m;
+    };
+    useEffect(() => {
+      if (!sb) {
+        setAuthUser(null);
+        return;
+      }
+      loadPublic();
+      sb.auth.getSession().then(({ data: data2 }) => {
+        var _a;
+        return setAuthUser(((_a = data2.session) == null ? void 0 : _a.user) || null);
+      }).catch(() => setAuthUser(null));
+      const { data } = sb.auth.onAuthStateChange((ev, s) => {
+        setAuthUser((s == null ? void 0 : s.user) || null);
+      });
+      return () => data.subscription.unsubscribe();
+    }, []);
+    useEffect(() => {
+      if (authUser === void 0 || busyRef.current) return;
+      if (!authUser) {
+        meRef.current = null;
+        setMe(null);
+        setDb((d) => ({ ...emptyDb(), settings: d.settings }));
+        loadPublic();
+        return;
+      }
+      (async () => {
+        try {
+          const m = await loadMe(authUser.id);
+          if (m) {
+            await refresh();
+          } else {
+            setLoadErr("Profil \xFA\u010Dtu sa nena\u0161iel.");
+            await sb.auth.signOut();
+          }
+        } catch (e) {
+          setLoadErr(skErr(e));
+        }
+      })();
+    }, [authUser && authUser.id]);
+    useEffect(() => {
+      if (!sb || !me) return;
+      let t = null;
+      const kick = () => {
+        clearTimeout(t);
+        t = setTimeout(refresh, 400);
+      };
+      const ch = sb.channel("ss-live").on("postgres_changes", { event: "*", schema: "public" }, kick).subscribe();
+      const vis = () => {
+        if (document.visibilityState === "visible") kick();
+      };
+      document.addEventListener("visibilitychange", vis);
+      const iv = setInterval(kick, 6e4);
+      return () => {
+        clearTimeout(t);
+        clearInterval(iv);
+        document.removeEventListener("visibilitychange", vis);
+        try {
+          sb.removeChannel(ch);
+        } catch (e) {
+        }
+      };
+    }, [me && me.id]);
+    useEffect(() => {
+      if (!me) return;
+      if (me.role === "coach") setRole("admin");
+      else if (me.role === "parent") setRole("client");
+      else if (link !== "client") setRole("admin");
+    }, [me && me.id, me && me.role]);
+    useEffect(() => {
+      var _a;
+      if (!db.players.find((p) => p.id === pid)) setPid(((_a = db.players[0]) == null ? void 0 : _a.id) || null);
+    }, [db.players]);
+    const logo = db.settings.logo || R + "logo.png";
+    useEffect(() => {
+      const fav = document.getElementById("fav"), ati = document.getElementById("ati"), mf = document.getElementById("mf");
+      if (fav) fav.href = db.settings.logo || new URL(R + "favicon-32.png", location.href).href;
+      if (ati) ati.href = db.settings.logo || new URL(R + "apple-touch-icon.png", location.href).href;
+    }, [db.settings.logo]);
+    const root = (db.settings.baseUrl || DEFAULT_BASE || new URL(R || "./", location.href).href.split("#")[0].split("?")[0]).split("#")[0].replace(/\/?$/, "/");
+    const links = { admin: root + "admin/", client: root };
+    const run = async (fn, ok, after) => {
+      try {
+        await fn();
+        if (after !== false) await refresh();
+        if (ok) say(ok);
+        return true;
+      } catch (e) {
+        say(skErr(e), "bad");
+        return false;
+      }
+    };
+    const isAdminUser = !!me && me.role === "admin";
+    const A = {
+      go: (m) => {
+        setRole(m);
+        setTab(null);
+        try {
+          history.replaceState(null, "", m === "admin" ? "#admin" : "#klient");
+        } catch (e) {
+        }
+      },
+      copy: async (t, msg) => {
+        say(await copyText(t) ? msg : "Kop\xEDrovanie zlyhalo \u2013 ozna\u010Dte text ru\u010Dne");
+      },
+      openPay: (id) => setModal({ type: "pay", id }),
+      askBook: (sid) => setModal({ type: "book", sid }),
+      askCancel: (bid) => setModal({ type: "cancel", bid }),
+      askPlayer: () => setModal({ type: "player" }),
+      askReset: () => setModal({ type: "reset" }),
+      askDelete: (sid) => setModal({ type: "del", sid }),
+      askDonate: () => setModal({ type: "donate" }),
+      askDelUser: (id) => setModal({ type: "delUser", id }),
+      openInstall: () => setModal({ type: "install" }),
+      openAccount: () => setModal({ type: "account" }),
+      share: (sid) => setModal({ type: "share", sid }),
+      openRoster: (sid) => setModal({ type: "roster", sid }),
+      askResetPay: () => setModal({ type: "resetPay" }),
+      askDelPay: (id) => setModal({ type: "delPay", id }),
+      resetPay: async (mode) => {
+        setModal(null);
+        const z = "00000000-0000-0000-0000-000000000000";
+        await run(async () => {
+          let q = sb.from("payments").delete();
+          q = mode === "paid" ? q.eq("status", "paid") : q.neq("id", z);
+          must(await q);
+        }, mode === "paid" ? "Prijat\xE9 pr\xEDspevky vymazan\xE9" : "V\u0161etky pr\xEDspevky vymazan\xE9");
+      },
+      delPay: async (id) => {
+        setModal(null);
+        await run(async () => must(await sb.from("payments").delete().eq("id", id)), "Pr\xEDspevok zmazan\xFD");
+      },
+      openNotices: () => {
+        setModal({ type: "notices" });
+        const t = Date.now();
+        setSeen(t);
+        try {
+          localStorage.setItem(SKEY, String(t));
+        } catch (e) {
+        }
+      },
+      install: async () => {
+        if (bip) {
+          bip.prompt();
+          try {
+            await bip.userChoice;
+          } catch (e) {
+          }
+          setBip(null);
+        }
+      },
+      // auth
+      login: async (login, pass, zone) => {
+        busyRef.current = true;
+        try {
+          const r = await sb.auth.signInWithPassword({ email: toLogin(login), password: pass });
+          if (r.error) return skErr(r.error);
+          const p = must(await sb.from("profiles").select("*").eq("id", r.data.user.id).maybeSingle());
+          let bad = null;
+          if (!p) bad = "\xDA\u010Det nem\xE1 profil. Kontaktujte admina.";
+          else if (zone === "coach" && p.role === "parent") bad = "Tento \xFA\u010Det nem\xE1 tr\xE9nersk\xE9 pr\xE1va. Rodi\u010Dia a hr\xE1\u010Di sa prihlasuj\xFA cez odkaz pre klientov.";
+          else if (zone === "client" && p.role !== "parent") bad = "Toto je tr\xE9nersk\xFD \xFA\u010Det. Prihl\xE1ste sa cez tr\xE9nersk\xFA adresu (\u2026/SharpSkates/admin/).";
+          if (bad) {
+            await sb.auth.signOut();
+            return bad;
+          }
+          try {
+            sessionStorage.setItem(ULK, "1");
+          } catch (e) {
+          }
+          setUnlocked(true);
+          setRole(p.role === "parent" ? "client" : "admin");
+          setTab(null);
+          await loadMe(p.id);
+          await refresh();
+          say(`Vitajte, ${(p.name || shownLogin(p.email)).split(" ")[0]}`);
+          return null;
+        } catch (e) {
+          return skErr(e);
+        } finally {
+          busyRef.current = false;
+        }
+      },
+      register: async (f) => {
+        const r = await sb.auth.signUp({ email: normEmail(f.login), password: f.pass, options: { data: { name: f.name.trim(), phone: f.phone.trim(), want: "parent" } } });
+        if (r.error) return skErr(r.error);
+        if (!r.data.session) return "\xDA\u010Det bol vytvoren\xFD. Prihl\xE1ste sa.";
+        try {
+          sessionStorage.setItem(ULK, "1");
+        } catch (e) {
+        }
+        setUnlocked(true);
+        setRole("client");
+        setModal({ type: "player" });
+        say("\xDA\u010Det vytvoren\xFD. Pridajte svojho hr\xE1\u010Da.");
+        return null;
+      },
+      setupAdmin: async (f) => {
+        const ha = must(await sb.rpc("has_admin"));
+        if (ha) {
+          setHasAdmin(true);
+          return "Hlavn\xFD admin u\u017E existuje. Prihl\xE1ste sa.";
+        }
+        const login = f.login.trim();
+        const r = await sb.auth.signUp({ email: toLogin(login), password: f.pass, options: { data: { name: f.name.trim() || login, username: login.includes("@") ? "" : login, want: "admin" } } });
+        if (r.error) return skErr(r.error);
+        if (!r.data.session) return "\xDA\u010Det vytvoren\xFD, prihl\xE1ste sa.";
+        const m = await loadMe(r.data.user.id);
+        setHasAdmin(true);
+        if (!m || m.role !== "admin") {
+          await sb.auth.signOut();
+          return "Admin \xFA\u010Det sa nepodarilo vytvori\u0165.";
+        }
+        try {
+          sessionStorage.setItem(ULK, "1");
+        } catch (e) {
+        }
+        setUnlocked(true);
+        setRole("admin");
+        say("Hlavn\xFD admin \xFA\u010Det je pripraven\xFD");
+        return null;
+      },
+      logout: async () => {
+        try {
+          await sb.auth.signOut();
+        } catch (e) {
+        }
+        try {
+          sessionStorage.removeItem(ULK);
+        } catch (e) {
+        }
+        setUnlocked(false);
+        setModal(null);
+        setTab(null);
+        say("Boli ste odhl\xE1sen\xFD");
+      },
+      changePass: async (oldp, newp, force) => {
+        try {
+          if (!force) {
+            const v = await sb.auth.signInWithPassword({ email: me.email, password: oldp });
+            if (v.error) return "S\xFA\u010Dasn\xE9 heslo nie je spr\xE1vne.";
+          }
+          must(await sb.auth.updateUser({ password: newp }));
+          must(await sb.rpc("clear_must_change"));
+          await loadMe(me.id);
+          setModal(null);
+          say("Heslo zmenen\xE9");
+          return null;
+        } catch (e) {
+          return skErr(e);
+        }
+      },
+      setPin: async (pin) => {
+        pinSet(me.id, await kdf(pin, me.id + "pin"));
+        await loadMe(me.id);
+        say("PIN nastaven\xFD \u2013 pri \u010Fal\u0161om otvoren\xED appky sta\u010D\xED PIN");
+      },
+      clearPin: async () => {
+        pinSet(me.id, null);
+        await loadMe(me.id);
+        say("PIN zru\u0161en\xFD");
+      },
+      unlock: async (pin) => {
+        if (await kdf(pin, me.id + "pin") === me.pin) {
+          try {
+            sessionStorage.setItem(ULK, "1");
+          } catch (e) {
+          }
+          setUnlocked(true);
+          return true;
+        }
+        return false;
+      },
+      enablePush: async () => {
+        if (isIOS && !isStandalone()) {
+          setModal({ type: "pushHelp" });
+          return;
+        }
+        if (!pushSupported()) {
+          say("Tento prehliada\u010D upozornenia nepodporuje.", "bad");
+          return;
+        }
+        try {
+          const perm = await Notification.requestPermission();
+          if (perm !== "granted") {
+            say("Upozornenia nie s\xFA povolen\xE9. Povo\u013Ete ich v nastaveniach telef\xF3nu.", "bad");
+            return;
+          }
+          const reg = await swReg();
+          await navigator.serviceWorker.ready;
+          const { publicKey } = await fetch(PUSH_FN).then((r2) => r2.json());
+          let sub = await reg.pushManager.getSubscription();
+          if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(publicKey) });
+          const j = sub.toJSON();
+          const r = await sb.from("push_subs").upsert({ endpoint: j.endpoint, sub: j, user_id: me.id }, { onConflict: "endpoint" });
+          if (r.error && !/duplicate|violates row-level/i.test(r.error.message || "")) throw r.error;
+          setPushOn(true);
+          say("Upozornenia s\xFA zapnut\xE9");
+        } catch (e) {
+          say(skErr(e), "bad");
+        }
+      },
+      disablePush: async () => {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration(R || "./");
+          const sub = reg && await reg.pushManager.getSubscription();
+          if (sub) {
+            await sb.from("push_subs").delete().eq("endpoint", sub.endpoint);
+            await sub.unsubscribe();
+          }
+          setPushOn(false);
+          say("Upozornenia s\xFA vypnut\xE9");
+        } catch (e) {
+          say(skErr(e), "bad");
+        }
+      },
+      // trainings
+      addSession: async (row) => {
+        let created = null;
+        const ok = await run(async () => {
+          created = must(await sb.from("sessions").insert(row).select().single());
+          must(await sb.from("notices").insert({ kind: "new", sid: created.id, title: `Nov\xFD tr\xE9ning: ${TYPES[row.type].label}`, body: `${fmtLong(row.start)} \xB7 ${meetLine(row)} \xB7 ${row.place}` }));
+        }, null);
+        if (ok && created) setModal({ type: "share", sid: created.id, fresh: true });
+        return ok;
+      },
+      updateSession: async (id, row) => run(async () => {
+        must(await sb.from("sessions").update(row).eq("id", id));
+        must(await sb.from("notices").insert({ kind: "change", sid: id, title: `Zmena tr\xE9ningu: ${TYPES[row.type].label}`, body: `${fmtLong(row.start)} \xB7 ${meetLine(row)} \xB7 ${row.place}` }));
+      }, "Tr\xE9ning upraven\xFD \u2013 klienti dostan\xFA upozornenie"),
+      delSession: async (sid) => {
+        const s = db.sessions.find((x) => x.id === sid);
+        if (!s) return;
+        setModal(null);
+        await run(async () => {
+          if (new Date(s.start) > /* @__PURE__ */ new Date()) must(await sb.from("notices").insert({ kind: "cancel", sid: null, title: `Tr\xE9ning zru\u0161en\xFD: ${TYPES[s.type].label}`, body: `${fmtLong(s.start)} \xB7 ${meetLine(s)} \xB7 ${s.place}` }));
+          must(await sb.from("sessions").delete().eq("id", sid));
+        }, "Tr\xE9ning zmazan\xFD");
+      },
+      book: async (sid, p) => {
+        const pl = db.players.find((x) => x.id === p);
+        setModal(null);
+        await run(async () => must(await sb.from("bookings").insert({ sid, pid: p })), `${(pl == null ? void 0 : pl.name) || "Hr\xE1\u010D"} je prihl\xE1sen\xFD na tr\xE9ning`);
+      },
+      cancel: async (bid) => {
+        setModal(null);
+        await run(async () => must(await sb.from("bookings").update({ status: "cancelled", cancelled_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", bid)), "Odhl\xE1sen\xE9 z tr\xE9ningu");
+      },
+      // contributions
+      donate: async (p, amount, note) => {
+        let id = null;
+        const ok = await run(async () => {
+          const r = must(await sb.from("payments").insert({ pid: p || null, kind: "donation", amount: Math.round(amount * 100) / 100, vs: genVS(), label: "Dobrovo\u013En\xFD pr\xEDspevok", note: note || null }).select().single());
+          id = r.id;
+        });
+        if (ok && id) setModal({ type: "pay", id });
+      },
+      sent: async (id) => {
+        setModal(null);
+        await run(async () => must(await sb.from("payments").update({ status: "pending" }).eq("id", id)), "\u010Eakujeme! Pr\xEDspevok \u010Dak\xE1 na potvrdenie tr\xE9nerom.");
+      },
+      confirmPay: async (id) => run(async () => must(await sb.from("payments").update({ status: "paid", paid_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", id)), "Pr\xEDspevok potvrden\xFD"),
+      // feedback
+      saveFb: async (x) => run(async () => must(await sb.from("feedback").upsert({ sid: x.sid, pid: x.pid, att: x.att, r: x.r, improve: x.improve, focus: x.focus, note: x.note }, { onConflict: "sid,pid" })), "Feedback ulo\u017Een\xFD"),
+      reply: async (fid, text, from) => {
+        const f = db.feedback.find((x) => x.id === fid);
+        if (!f) return;
+        await run(async () => must(await sb.from("feedback").update({ replies: [...f.replies || [], { from, text, at: (/* @__PURE__ */ new Date()).toISOString() }] }).eq("id", fid)), from === "Tr\xE9ner" ? "Odpove\u010F odoslan\xE1" : "Spr\xE1va odoslan\xE1 tr\xE9nerovi");
+      },
+      // players
+      addPlayer: async (p) => {
+        let id = null;
+        const ok = await run(async () => {
+          const r = must(await sb.from("players").insert({ name: p.name, cat: p.cat, pos: p.pos, num: p.num || null, parent: p.parent || (me.role === "parent" ? me.name : ""), parent_id: me.role === "parent" ? me.id : null }).select().single());
+          id = r.id;
+        }, "Hr\xE1\u010D pridan\xFD");
+        if (ok) {
+          setPid(id);
+          setModal(null);
+        }
+      },
+      // settings
+      saveSettings: async (patch) => {
+        const { taken, ...cur2 } = db.settings;
+        const data = { ...cur2, ...patch };
+        delete data.baseUrl;
+        if (patch.baseUrl !== void 0) data.baseUrl = patch.baseUrl;
+        await run(async () => must(await sb.from("settings").update({ data }).eq("id", 1)), "Ulo\u017Een\xE9");
+      },
+      uploadLogo: (file) => {
+        const r = new FileReader();
+        r.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement("canvas");
+            c.width = c.height = 512;
+            const x = c.getContext("2d");
+            x.fillStyle = "#000";
+            x.fillRect(0, 0, 512, 512);
+            const s = Math.min(512 / img.width, 512 / img.height);
+            const w = img.width * s, h = img.height * s;
+            x.drawImage(img, (512 - w) / 2, (512 - h) / 2, w, h);
+            A.saveSettings({ logo: c.toDataURL("image/png") });
+          };
+          img.onerror = () => say("S\xFAbor sa nepodarilo na\u010D\xEDta\u0165", "bad");
+          img.src = r.result;
+        };
+        r.readAsDataURL(file);
+      },
+      reset: async () => {
+        setModal(null);
+        const z = "00000000-0000-0000-0000-000000000000";
+        await run(async () => {
+          for (const t of ["notices", "payments", "feedback", "bookings", "sessions", "players"]) must(await sb.from(t).delete().neq("id", z));
+        }, "V\u0161etky d\xE1ta vymazan\xE9");
+      },
+      // accounts (admin)
+      createCoach: async (nf) => {
+        try {
+          const tmp = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "ss-tmp-" + Date.now() } });
+          const login = nf.login.trim();
+          const r = await tmp.auth.signUp({ email: toLogin(login), password: nf.pass, options: { data: { name: nf.name.trim() || login, username: login.includes("@") ? "" : login, want: "coach" } } });
+          if (r.error) return skErr(r.error);
+          const uid2 = r.data.user && r.data.user.id;
+          if (!uid2) return "\xDA\u010Det sa nepodarilo vytvori\u0165.";
+          try {
+            await tmp.auth.signOut();
+          } catch (e) {
+          }
+          must(await sb.rpc("admin_set_role", { uid: uid2, newrole: "coach" }));
+          must(await sb.from("profiles").update({ must_change: true }).eq("id", uid2));
+          await refresh();
+          setModal({ type: "tempPass", name: nf.name || login, email: toLogin(login), tmp: nf.pass, coach: true });
+          return null;
+        } catch (e) {
+          return skErr(e);
+        }
+      },
+      resetUserPass: async (id) => {
+        const u = db.users.find((x) => x.id === id);
+        const tmp = rndCode(4, "ABCDEFGHJKLMNPQRSTUVWXYZ") + "-" + rndCode(4, "23456789");
+        await run(async () => must(await sb.rpc("admin_set_password", { uid: id, pw: tmp })), null);
+        setModal({ type: "tempPass", name: u == null ? void 0 : u.name, email: u == null ? void 0 : u.email, tmp });
+      },
+      setRole: async (id, r) => run(async () => must(await sb.rpc("admin_set_role", { uid: id, newrole: r })), r === "coach" ? "\xDA\u010Det m\xE1 tr\xE9nersk\xE9 pr\xE1va" : "Tr\xE9nersk\xE9 pr\xE1va odobrat\xE9"),
+      delUser: async (id) => {
+        setModal(null);
+        await run(async () => must(await sb.rpc("admin_delete_user", { uid: id })), "\xDA\u010Det zmazan\xFD");
+      }
+    };
+    const toastEl = toast && /* @__PURE__ */ React.createElement("div", { key: toast.k, role: "status", className: "sheet fixed left-1/2 -translate-x-1/2 z-[60] bottom-[calc(env(safe-area-inset-bottom)+84px)] md:bottom-6 max-w-[92vw] rounded-xl px-4 py-3 font-semibold shadow-2xl ring-1 bg-card ring-line flex items-center gap-2" }, /* @__PURE__ */ React.createElement(Icon2, { n: toast.tone === "bad" ? ["CircleX", "XCircle"] : toast.tone === "warn" ? ["TriangleAlert", "AlertTriangle"] : ["CircleCheck", "CheckCircle2"], s: 18, c: toast.tone === "bad" ? "text-red-400" : toast.tone === "warn" ? "text-amber-400" : "text-emerald-400" }), toast.t);
+    if (!sb) return /* @__PURE__ */ React.createElement(Splash2, { text: "Nepodarilo sa na\u010D\xEDta\u0165 pripojenie k datab\xE1ze. Skontrolujte internet a obnovte str\xE1nku." });
+    if (authUser === void 0 || authUser && !me && !loadErr) return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Splash2, null), toastEl);
+    if (!me) return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(AuthScreen2, { settings: db.settings, link, A, logo, hasAdmin }), toastEl);
+    if (link === "admin" && me.role === "parent") return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(AuthScreen2, { settings: db.settings, link, A, logo, hasAdmin: true, note: `Ste prihl\xE1sen\xFD ako rodi\u010D (${me.email}). Toto je odkaz pre tr\xE9nera \u2013 prihl\xE1ste sa tr\xE9nersk\xFDm \xFA\u010Dtom.` }), toastEl);
+    if (me.must_change) return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(ForceChange2, { me, A, logo }), toastEl);
+    if (me.pin && !unlocked) return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PinScreen2, { me, A, logo }), toastEl);
+    const staff = me.role === "coach" || isAdminUser && role === "admin";
+    const pending = db.payments.filter((p) => p.status === "pending").length;
+    const unseen = db.notices.filter((x) => new Date(x.at).getTime() > seen).sort((a, b) => new Date(b.at) - new Date(a.at));
+    const tabs = me.role === "coach" ? [["rozvrh", "Rozvrh", ["CalendarDays", "Calendar"]]] : staff ? [["rozvrh", "Rozvrh", ["CalendarDays", "Calendar"]], ["platby", "Pr\xEDspevky", ["HandHeart", "Wallet"]], ["hraci", "Hr\xE1\u010Di", ["Users"]], ["feedback", "Feedback", ["MessageSquare"]], ["nastavenia", "Nastavenia", ["Settings"]]] : [["treningy", "Tr\xE9ningy", ["CalendarDays", "Calendar"]], ["ucet", "M\xF4j \xFA\u010Det", ["User"]], ["feedback", "Feedback", ["MessageSquare"]], ["kontakt", "Kontakt", ["Phone"]]];
+    const cur = tabs.find((t) => t[0] === tab) ? tab : tabs[0][0];
+    const player = db.players.find((p) => p.id === pid);
+    A.meName = me.name;
+    A.pushOn = pushOn;
+    let view;
+    if (staff) view = cur === "rozvrh" ? /* @__PURE__ */ React.createElement(CoachSchedule2, { db, now, A, canDelete: isAdminUser, showRoster: isAdminUser }) : cur === "platby" ? /* @__PURE__ */ React.createElement(CoachPayments2, { db, A }) : cur === "hraci" ? /* @__PURE__ */ React.createElement(CoachPlayers2, { db, now, A }) : cur === "feedback" ? /* @__PURE__ */ React.createElement(CoachFeedback2, { db, now, A }) : /* @__PURE__ */ React.createElement(Settings2, { db, A, links, me });
+    else view = cur === "treningy" ? /* @__PURE__ */ React.createElement(ClientSessions2, { db, now, pid, A }) : cur === "kontakt" ? /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(H, { sub: "Tr\xE9ner SharpSkates \u2013 nap\xED\u0161te, zavolajte alebo n\xE1s sledujte." }, "Kontakt"), /* @__PURE__ */ React.createElement("div", { className: "grid gap-5 lg:grid-cols-2" }, /* @__PURE__ */ React.createElement(ContactCard2, { c: db.settings.contact || {} }), /* @__PURE__ */ React.createElement("div", { className: "content-start" }, /* @__PURE__ */ React.createElement(DonateCard2, { A })))) : cur === "ucet" ? !player ? /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(H, null, "M\xF4j \xFA\u010Det"), /* @__PURE__ */ React.createElement(Card, { className: "p-5 flex flex-wrap items-center gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex-1 text-mute" }, "Zatia\u013E tu nie je \u017Eiadny hr\xE1\u010D."), /* @__PURE__ */ React.createElement(Btn2, { onClick: A.askPlayer }, /* @__PURE__ */ React.createElement(Icon2, { n: "Plus", s: 18 }), "Prida\u0165 hr\xE1\u010Da"))) : /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(H, { sub: "Karta hr\xE1\u010Da \u2013 prihl\xE1sen\xE9 tr\xE9ningy, pr\xEDspevky a \u0161tatistiky." }, "M\xF4j \xFA\u010Det"), /* @__PURE__ */ React.createElement(PlayerCard2, { db, now, p: player, A })) : /* @__PURE__ */ React.createElement(ClientFeedback2, { db, pid, A });
+    const initials = (me.name || shownLogin(me.email) || "?").trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
+    return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen bg-ink", style: { paddingTop: "env(safe-area-inset-top)" } }, /* @__PURE__ */ React.createElement("header", { className: "sticky top-0 z-30 bg-ink/90 backdrop-blur border-b border-line", style: { paddingTop: "env(safe-area-inset-top)" } }, /* @__PURE__ */ React.createElement("div", { className: "max-w-6xl mx-auto px-4 h-16 flex items-center gap-3" }, /* @__PURE__ */ React.createElement(Logo2, { src: logo, size: 42 }), /* @__PURE__ */ React.createElement("div", { className: "leading-none" }, /* @__PURE__ */ React.createElement("div", { className: "disp text-[22px] font-extrabold" }, "Sharp", /* @__PURE__ */ React.createElement("span", { className: "text-gold" }, "Skates")), /* @__PURE__ */ React.createElement("div", { className: "text-[13px] text-mute hidden sm:block" }, staff ? isAdminUser ? "Hlavn\xFD admin" : "Tr\xE9ner" : isAdminUser ? "N\xE1h\u013Ead klientskej z\xF3ny" : "Hokejov\xE1 \u0161kola \xB7 klientska z\xF3na")), /* @__PURE__ */ React.createElement("div", { className: "flex-1" }), !staff && /* @__PURE__ */ React.createElement("select", { "aria-label": "Vybran\xFD hr\xE1\u010D", className: "min-h-[40px] max-w-[150px] sm:max-w-none rounded-xl bg-card border border-line px-2 text-white", value: pid || "", onChange: (e) => e.target.value === "__new" ? A.askPlayer() : setPid(e.target.value) }, !db.players.length && /* @__PURE__ */ React.createElement("option", { value: "" }, "Bez hr\xE1\u010Da"), db.players.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.id, value: p.id }, p.name)), /* @__PURE__ */ React.createElement("option", { value: "__new" }, "+ Prida\u0165 hr\xE1\u010Da")), isAdminUser && /* @__PURE__ */ React.createElement("div", { className: "hidden sm:flex rounded-xl bg-card ring-1 ring-line p-1" }, [["client", "N\xE1h\u013Ead klienta"], ["admin", "Admin"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => A.go(k), className: "px-3 min-h-[36px] rounded-lg text-[14px] font-semibold " + (role === k ? "bg-gold text-black" : "text-mute") }, l))), !staff && /* @__PURE__ */ React.createElement("button", { onClick: A.openNotices, "aria-label": "Upozornenia", className: "relative w-11 h-11 grid place-items-center rounded-xl bg-card ring-1 ring-line text-white" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Bell", s: 18 }), unseen.length > 0 && /* @__PURE__ */ React.createElement("span", { className: "absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-gold text-black text-[12px] font-bold grid place-items-center" }, unseen.length)), /* @__PURE__ */ React.createElement("button", { onClick: A.openAccount, "aria-label": "M\xF4j profil", className: "w-11 h-11 grid place-items-center rounded-xl bg-gold text-black font-bold disp text-lg" }, initials)), tabs.length > 1 && /* @__PURE__ */ React.createElement("nav", { className: "hidden md:block border-t border-line" }, /* @__PURE__ */ React.createElement("div", { className: "max-w-6xl mx-auto px-4 flex gap-1" }, tabs.map(([k, l, ic]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => setTab(k), className: "relative flex items-center gap-2 px-4 h-12 font-semibold " + (cur === k ? "text-gold" : "text-mute hover:text-white") }, /* @__PURE__ */ React.createElement(Icon2, { n: ic, s: 18 }), l, k === "platby" && pending > 0 && /* @__PURE__ */ React.createElement("span", { className: "ml-1 rounded-full bg-amber-400 text-black text-[12px] px-1.5 font-bold" }, pending), cur === k && /* @__PURE__ */ React.createElement("span", { className: "absolute left-3 right-3 bottom-0 h-0.5 bg-gold rounded" })))))), isAdminUser && /* @__PURE__ */ React.createElement("div", { className: "sm:hidden max-w-6xl mx-auto px-4 pt-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex rounded-xl bg-card ring-1 ring-line p-1" }, [["client", "N\xE1h\u013Ead klienta"], ["admin", "Admin"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => A.go(k), className: "flex-1 min-h-[40px] rounded-lg text-[14px] font-semibold " + (role === k ? "bg-gold text-black" : "text-mute") }, l)))), loadErr && /* @__PURE__ */ React.createElement("div", { className: "max-w-6xl mx-auto px-4 pt-3" }, /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-red-500/10 ring-1 ring-red-500/40 text-red-200 p-3 text-[15px] flex flex-wrap items-center gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "flex-1" }, loadErr), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", className: "!min-h-[40px]", onClick: refresh }, "Sk\xFAsi\u0165 znova"))), banner && /* @__PURE__ */ React.createElement("div", { className: "max-w-6xl mx-auto px-4 pt-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3 rounded-2xl bg-card ring-1 ring-ochre/40 p-3" }, /* @__PURE__ */ React.createElement(Logo2, { src: logo, size: 36 }), /* @__PURE__ */ React.createElement("div", { className: "flex-1 text-[15px]" }, /* @__PURE__ */ React.createElement("b", null, "Prida\u0165 appku na plochu"), /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, " \u2013 SharpSkates ako ikona v mobile.")), /* @__PURE__ */ React.createElement(Btn2, { className: "!min-h-[40px]", onClick: () => setModal({ type: "install" }) }, "Ako na to"), /* @__PURE__ */ React.createElement("button", { "aria-label": "Skry\u0165", className: "w-10 h-10 grid place-items-center rounded-full text-mute hover:bg-white/10", onClick: () => {
+      setBanner(false);
+      try {
+        localStorage.setItem(BKEY, "1");
+      } catch (e) {
+      }
+    } }, /* @__PURE__ */ React.createElement(Icon2, { n: "X", s: 18 })))), /* @__PURE__ */ React.createElement("main", { className: "max-w-6xl mx-auto px-4 pt-5 safe-b" }, !pushOn && (pushSupported() || isIOS) && /* @__PURE__ */ React.createElement("div", { className: "mb-5 rounded-2xl p-4 ring-1 ring-gold/40 flex flex-wrap items-center gap-3", style: { background: "linear-gradient(120deg,rgba(234,179,8,.12),rgba(234,179,8,.02))" } }, /* @__PURE__ */ React.createElement(Icon2, { n: ["BellRing", "Bell"], s: 22, c: "text-gold" }), /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-[180px]" }, /* @__PURE__ */ React.createElement("div", { className: "font-bold" }, "Zapnite upozornenia"), /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-mute" }, staff ? "Dostanete upozornenie, ke\u010F sa zmen\xED rozvrh." : "Ke\u010F tr\xE9ner vyp\xED\u0161e, zmen\xED alebo zru\u0161\xED tr\xE9ning, pr\xEDde v\xE1m upozornenie na telef\xF3n.")), /* @__PURE__ */ React.createElement(Btn2, { className: "!min-h-[40px]", onClick: A.enablePush }, /* @__PURE__ */ React.createElement(Icon2, { n: "Bell", s: 16 }), "Zapn\xFA\u0165")), !staff && unseen.length > 0 && /* @__PURE__ */ React.createElement("button", { onClick: A.openNotices, className: "w-full text-left mb-5 rounded-2xl p-4 bg-gold/10 ring-1 ring-gold/50 flex items-start gap-3" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Bell", s: 20, c: "text-gold mt-0.5" }), /* @__PURE__ */ React.createElement("div", { className: "flex-1" }, /* @__PURE__ */ React.createElement("div", { className: "font-bold" }, unseen[0].title), /* @__PURE__ */ React.createElement("div", { className: "text-[15px] text-mute" }, unseen[0].body), unseen.length > 1 && /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-gold mt-1" }, "+ \u010Fal\u0161ie upozornenia: ", unseen.length - 1)), /* @__PURE__ */ React.createElement(Icon2, { n: "ChevronRight", s: 20, c: "text-gold mt-0.5" })), view, /* @__PURE__ */ React.createElement("footer", { className: "mt-10 pt-5 border-t border-line text-[13px] text-mute flex flex-wrap gap-x-4 gap-y-2 items-center" }, /* @__PURE__ */ React.createElement(SocialRow2, { c: db.settings.contact || {} }), /* @__PURE__ */ React.createElement("span", null, "SharpSkates Hockey School"), /* @__PURE__ */ React.createElement("button", { className: "underline hover:text-white", onClick: A.logout }, "Odhl\xE1si\u0165 sa (", shownLogin(me.email), ")"), isAdminUser && /* @__PURE__ */ React.createElement("button", { className: "underline hover:text-white", onClick: () => setModal({ type: "links" }) }, "Odkazy pre tr\xE9nera a klientov"))), tabs.length > 1 && /* @__PURE__ */ React.createElement("nav", { className: "md:hidden fixed bottom-0 inset-x-0 z-30 bg-ink/95 backdrop-blur border-t border-line", style: { paddingBottom: "env(safe-area-inset-bottom)" } }, /* @__PURE__ */ React.createElement("div", { className: "flex" }, tabs.map(([k, l, ic]) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: () => {
+      setTab(k);
+      window.scrollTo(0, 0);
+    }, className: "relative flex-1 h-16 flex flex-col items-center justify-center gap-1 text-[12px] font-semibold " + (cur === k ? "text-gold" : "text-mute") }, /* @__PURE__ */ React.createElement(Icon2, { n: ic, s: 22 }), l, k === "platby" && pending > 0 && /* @__PURE__ */ React.createElement("span", { className: "absolute top-2 right-[calc(50%-20px)] rounded-full bg-amber-400 text-black text-[11px] px-1.5 font-bold" }, pending))))), modal && /* @__PURE__ */ React.createElement(Modals2, { me, modal, db, now, A, close: () => setModal(null), logo, bip, links, defaultPid: pid }), toastEl);
+  }, Modals2 = function({ me, modal, db, now, A, close, logo, bip, links, defaultPid }) {
+    var _a, _b;
+    const [pf, setPf] = useState({ o: "", n: "", n2: "", pin: "", err: "" });
+    const [busy, setBusy] = useState(false);
+    const [bp, setBp] = useState(defaultPid || ((_a = db.players[0]) == null ? void 0 : _a.id));
+    const [dn, setDn] = useState({ pid: "", amount: "10", note: "" });
+    const [np, setNp] = useState({ name: "", cat: "U12", pos: "\xDAto\u010Dn\xEDk", num: "", parent: "" });
+    if (modal.type === "account") {
+      const kids = me.role === "parent" ? (me.playerIds || []).map((id) => {
+        var _a2;
+        return (_a2 = db.players.find((p) => p.id === id)) == null ? void 0 : _a2.name;
+      }).filter(Boolean) : [];
+      return /* @__PURE__ */ React.createElement(Modal2, { title: "M\xF4j profil", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-5" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "w-14 h-14 rounded-2xl bg-gold text-black grid place-items-center disp text-2xl font-extrabold" }, (me.name || shownLogin(me.email) || "?").trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase()), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "font-bold text-lg" }, me.name || shownLogin(me.email)), /* @__PURE__ */ React.createElement("div", { className: "text-mute text-[14px] break-all" }, shownLogin(me.email)), /* @__PURE__ */ React.createElement("div", { className: "mt-1" }, /* @__PURE__ */ React.createElement(Badge, { tone: "gold" }, ROLE_LABEL[me.role])))), me.role === "parent" && /* @__PURE__ */ React.createElement("div", { className: "text-[15px]" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "Hr\xE1\u010Di: "), kids.join(", ") || "zatia\u013E \u017Eiadny"), /* @__PURE__ */ React.createElement("section", { className: "grid gap-2" }, /* @__PURE__ */ React.createElement("h3", { className: "font-bold" }, "Upozornenia na telef\xF3n"), A.pushOn ? /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-3" }, /* @__PURE__ */ React.createElement(Badge, { tone: "ok" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Check", s: 13 }), "Zapnut\xE9 na tomto zariaden\xED"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", className: "!min-h-[40px]", onClick: A.disablePush }, "Vypn\xFA\u0165")) : /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: A.enablePush }, /* @__PURE__ */ React.createElement(Icon2, { n: "Bell", s: 18 }), "Zapn\xFA\u0165 upozornenia"), /* @__PURE__ */ React.createElement("p", { className: "text-[13px] text-mute" }, "Upozornenie pr\xEDde pri novom, zmenenom alebo zru\u0161enom tr\xE9ningu.")), /* @__PURE__ */ React.createElement("section", { className: "grid gap-3" }, /* @__PURE__ */ React.createElement("h3", { className: "font-bold" }, "R\xFDchle prihl\xE1senie PIN k\xF3dom"), me.pin ? /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-3" }, /* @__PURE__ */ React.createElement(Badge, { tone: "ok" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Check", s: 13 }), "PIN je zapnut\xFD"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", className: "!min-h-[40px]", onClick: A.clearPin }, "Vypn\xFA\u0165 PIN")) : /* @__PURE__ */ React.createElement("form", { className: "flex gap-2", onSubmit: async (e) => {
+        e.preventDefault();
+        if (!/^\d{4}$/.test(pf.pin)) return setPf({ ...pf, err: "PIN mus\xED ma\u0165 4 \u010D\xEDslice." });
+        await A.setPin(pf.pin);
+        setPf({ ...pf, pin: "", err: "" });
+      } }, /* @__PURE__ */ React.createElement("input", { className: inp + " tracking-[.5em] text-center", inputMode: "numeric", maxLength: 4, pattern: "\\d{4}", placeholder: "\u2022\u2022\u2022\u2022", value: pf.pin, onChange: (e) => setPf({ ...pf, pin: e.target.value.replace(/\D/g, "").slice(0, 4) }), "aria-label": "Nov\xFD PIN" }), /* @__PURE__ */ React.createElement(Btn2, { type: "submit" }, "Nastavi\u0165")), /* @__PURE__ */ React.createElement("p", { className: "text-[13px] text-mute" }, "Pri \u010Fal\u0161om otvoren\xED appky na tomto zariaden\xED sta\u010D\xED zada\u0165 4-miestny PIN.")), /* @__PURE__ */ React.createElement("section", { className: "grid gap-3" }, /* @__PURE__ */ React.createElement("h3", { className: "font-bold" }, "Zmena hesla"), /* @__PURE__ */ React.createElement("form", { className: "grid gap-3", onSubmit: async (e) => {
+        e.preventDefault();
+        if (pf.n.length < 8) return setPf({ ...pf, err: "Nov\xE9 heslo mus\xED ma\u0165 aspo\u0148 8 znakov." });
+        if (pf.n !== pf.n2) return setPf({ ...pf, err: "Nov\xE9 hesl\xE1 sa nezhoduj\xFA." });
+        setBusy(true);
+        const m = await A.changePass(pf.o, pf.n);
+        setBusy(false);
+        if (m) setPf({ ...pf, err: m });
+      } }, /* @__PURE__ */ React.createElement(PwField2, { label: "S\xFA\u010Dasn\xE9 heslo", value: pf.o, onChange: (e) => setPf({ ...pf, o: e.target.value }) }), /* @__PURE__ */ React.createElement(PwField2, { label: "Nov\xE9 heslo", value: pf.n, onChange: (e) => setPf({ ...pf, n: e.target.value }), autoComplete: "new-password", meter: true }), /* @__PURE__ */ React.createElement(PwField2, { label: "Zopakujte nov\xE9 heslo", value: pf.n2, onChange: (e) => setPf({ ...pf, n2: e.target.value }), autoComplete: "new-password" }), /* @__PURE__ */ React.createElement(Err, { m: pf.err }), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", type: "submit", disabled: busy }, "Zmeni\u0165 heslo"))), /* @__PURE__ */ React.createElement(Btn2, { v: "danger", onClick: A.logout }, /* @__PURE__ */ React.createElement(Icon2, { n: "LogOut", s: 18 }), "Odhl\xE1si\u0165 sa")));
+    }
+    if (modal.type === "pushHelp") return /* @__PURE__ */ React.createElement(Modal2, { title: "Upozornenia na iPhone", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4 text-[15px]" }, /* @__PURE__ */ React.createElement("p", null, "Na iPhone funguj\xFA upozornenia iba v appke ", /* @__PURE__ */ React.createElement("b", null, "pridanej na plochu"), " (iOS 16.4 a nov\u0161\xED)."), /* @__PURE__ */ React.createElement("ol", { className: "list-decimal pl-5 space-y-1 text-mute" }, /* @__PURE__ */ React.createElement("li", null, "Otvorte t\xFAto str\xE1nku v ", /* @__PURE__ */ React.createElement("b", { className: "text-white" }, "Safari"), "."), /* @__PURE__ */ React.createElement("li", null, "\u0164uknite na ", /* @__PURE__ */ React.createElement("b", { className: "text-white" }, "Zdie\u013Ea\u0165"), " \u2192 ", /* @__PURE__ */ React.createElement("b", { className: "text-white" }, "Prida\u0165 na plochu"), "."), /* @__PURE__ */ React.createElement("li", null, "Otvorte appku ", /* @__PURE__ */ React.createElement("b", { className: "text-white" }, "z ikony na ploche"), ", prihl\xE1ste sa a \u0165uknite na ", /* @__PURE__ */ React.createElement("b", { className: "text-white" }, "Zapn\xFA\u0165 upozornenia"), ".")), /* @__PURE__ */ React.createElement(Btn2, { onClick: close }, "Rozumiem")));
+    if (modal.type === "recovery") return /* @__PURE__ */ React.createElement(Modal2, { title: modal.renewed ? "Pr\xEDstup obnoven\xFD" : "\xDA\u010Det tr\xE9nera je pripraven\xFD", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4" }, /* @__PURE__ */ React.createElement("p", { className: "text-[15px]" }, "Toto je v\xE1\u0161 ", /* @__PURE__ */ React.createElement("b", null, "z\xE1chrann\xFD k\xF3d"), ". Ak zabudnete heslo, iba s n\xEDm si obnov\xEDte pr\xEDstup do tr\xE9nerskej z\xF3ny. Zobraz\xED sa len teraz \u2013 odfo\u0165te si ho alebo ulo\u017Ete do pozn\xE1mok."), /* @__PURE__ */ React.createElement("div", { className: "rounded-2xl bg-coal ring-1 ring-gold/50 p-4 text-center font-mono text-[24px] font-bold tracking-wider text-gold break-all" }, modal.code), /* @__PURE__ */ React.createElement(Btn2, { onClick: () => A.copy(modal.code, "Z\xE1chrann\xFD k\xF3d skop\xEDrovan\xFD") }, /* @__PURE__ */ React.createElement(Icon2, { n: "Copy", s: 18 }), "Kop\xEDrova\u0165 k\xF3d"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: close }, "M\xE1m ho ulo\u017Een\xFD")));
+    if (modal.type === "tempPass") return /* @__PURE__ */ React.createElement(Modal2, { title: "Do\u010Dasn\xE9 heslo", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4" }, /* @__PURE__ */ React.createElement("p", { className: "text-[15px]" }, "Po\u0161lite ", modal.coach ? "tr\xE9nerovi" : "tomuto pou\u017E\xEDvate\u013Eovi", " ", /* @__PURE__ */ React.createElement("b", null, modal.name), " prihlasovacie \xFAdaje: ", /* @__PURE__ */ React.createElement("b", null, shownLogin(modal.email)), " a heslo ni\u017E\u0161ie. Po prihl\xE1sen\xED si bude musie\u0165 nastavi\u0165 vlastn\xE9 heslo."), /* @__PURE__ */ React.createElement("div", { className: "rounded-2xl bg-coal ring-1 ring-gold/50 p-4 text-center font-mono text-[26px] font-bold tracking-wider text-gold" }, modal.tmp), /* @__PURE__ */ React.createElement(Btn2, { onClick: () => A.copy(`SharpSkates \u2013 prihl\xE1senie: ${shownLogin(modal.email)}
+Do\u010Dasn\xE9 heslo: ${modal.tmp}
+Po prihl\xE1sen\xED si nastavte vlastn\xE9 heslo.`, "Spr\xE1va s heslom skop\xEDrovan\xE1") }, /* @__PURE__ */ React.createElement(Icon2, { n: "Copy", s: 18 }), "Kop\xEDrova\u0165 spr\xE1vu pre rodi\u010Da"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: close }, "Hotovo")));
+    if (modal.type === "delUser") {
+      const u = db.users.find((x) => x.id === modal.id);
+      if (!u) return null;
+      return /* @__PURE__ */ React.createElement(Modal2, { title: "Zmaza\u0165 \xFA\u010Det?", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4" }, /* @__PURE__ */ React.createElement("p", { className: "text-[15px]" }, "\xDA\u010Det ", /* @__PURE__ */ React.createElement("b", null, u.name || shownLogin(u.email)), " (", shownLogin(u.email), ") sa zma\u017Ee a u\u017E sa neprihl\xE1si. Hr\xE1\u010Di, pr\xEDspevky a feedback zostan\xFA v appke."), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, /* @__PURE__ */ React.createElement(Btn2, { v: "danger", onClick: () => A.delUser(u.id) }, "\xC1no, zmaza\u0165 \xFA\u010Det"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: close }, "Ponecha\u0165"))));
+    }
+    if (modal.type === "share") {
+      const s = db.sessions.find((x) => x.id === modal.sid);
+      if (!s) return null;
+      const txt = shareText(s, links.client);
+      return /* @__PURE__ */ React.createElement(Modal2, { title: modal.fresh ? "Tr\xE9ning vyp\xEDsan\xFD" : "Oznam o tr\xE9ningu", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-emerald-500/10 ring-1 ring-emerald-500/30 p-3 text-[15px] text-emerald-100 flex gap-2" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Bell", s: 18, c: "mt-0.5" }), "Klienti uvidia upozornenie na tento tr\xE9ning v aplik\xE1cii (zvon\u010Dek a pruh hore)."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-[13px] font-semibold text-mute mb-1" }, "Spr\xE1va pre rodi\u010Dov \u2013 skop\xEDrujte do WhatsApp / Messenger skupiny"), /* @__PURE__ */ React.createElement("pre", { className: "whitespace-pre-wrap rounded-xl bg-coal ring-1 ring-line p-3 text-[15px] font-sans" }, txt)), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-2" }, /* @__PURE__ */ React.createElement(Btn2, { onClick: () => A.copy(txt, "Spr\xE1va skop\xEDrovan\xE1") }, /* @__PURE__ */ React.createElement(Icon2, { n: "Copy", s: 18 }), "Kop\xEDrova\u0165 spr\xE1vu"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: close }, "Hotovo"))));
+    }
+    if (modal.type === "notices") {
+      const list = [...db.notices].sort((a, b) => new Date(b.at) - new Date(a.at));
+      return /* @__PURE__ */ React.createElement(Modal2, { title: "Upozornenia", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-2" }, list.map((x) => {
+        const s = x.sid && db.sessions.find((y) => y.id === x.sid);
+        const open = s && new Date(s.start) > now;
+        return /* @__PURE__ */ React.createElement("div", { key: x.id, className: "rounded-xl p-3 ring-1 " + (x.kind === "cancel" ? "bg-red-500/10 ring-red-500/30" : "bg-coal ring-line") }, /* @__PURE__ */ React.createElement("div", { className: "font-bold" }, x.title), /* @__PURE__ */ React.createElement("div", { className: "text-[15px] text-mute" }, x.body), /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-2 mt-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-[13px] text-mute" }, fmtDay(x.at), " ", fmtTime(x.at)), open && /* @__PURE__ */ React.createElement(Btn2, { className: "!min-h-[40px]", onClick: () => A.askBook(s.id) }, "Rezervova\u0165")));
+      }), !list.length && /* @__PURE__ */ React.createElement("p", { className: "text-mute" }, "Zatia\u013E \u017Eiadne upozornenia. Ke\u010F tr\xE9ner vyp\xED\u0161e nov\xFD tr\xE9ning, objav\xED sa tu.")));
+    }
+    if (modal.type === "install") return /* @__PURE__ */ React.createElement(InstallModal2, { logo, onClose: close, prompt: !!bip, onPrompt: A.install });
+    if (modal.type === "links") return /* @__PURE__ */ React.createElement(Modal2, { title: "Odkazy na aplik\xE1ciu", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-3" }, /* @__PURE__ */ React.createElement(LinkRow2, { label: "Link pre tr\xE9nera (Admin)", url: links.admin, onOpen: () => {
+      A.go("admin");
+      close();
+    }, A }), /* @__PURE__ */ React.createElement(LinkRow2, { label: "Link pre klientov", url: links.client, onOpen: () => {
+      A.go("client");
+      close();
+    }, A })));
+    if (modal.type === "reset") return /* @__PURE__ */ React.createElement(Modal2, { title: "Vymaza\u0165 v\u0161etky d\xE1ta?", onClose: close }, /* @__PURE__ */ React.createElement("p", { className: "text-mute mb-4" }, "Odstr\xE1nia sa v\u0161etci hr\xE1\u010Di, tr\xE9ningy, rezerv\xE1cie, pr\xEDspevky aj feedback. IBAN, ceny a logo zostan\xFA. T\xFAto akciu nie je mo\u017En\xE9 vr\xE1ti\u0165."), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, /* @__PURE__ */ React.createElement(Btn2, { v: "danger", onClick: A.reset }, "\xC1no, vymaza\u0165"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: close }, "Zru\u0161i\u0165")));
+    if (modal.type === "player") return /* @__PURE__ */ React.createElement(Modal2, { title: "Prida\u0165 hr\xE1\u010Da", onClose: close }, /* @__PURE__ */ React.createElement("form", { className: "grid gap-3", onSubmit: (e) => {
+      e.preventDefault();
+      if (np.name.trim()) A.addPlayer({ ...np, name: np.name.trim(), num: +np.num || 0 });
+    } }, /* @__PURE__ */ React.createElement(Field, { label: "Meno a priezvisko" }, /* @__PURE__ */ React.createElement("input", { className: inp, required: true, value: np.name, onChange: (e) => setNp({ ...np, name: e.target.value }) })), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(Field, { label: "Vekov\xE1 kateg\xF3ria" }, /* @__PURE__ */ React.createElement("select", { className: inp, value: np.cat, onChange: (e) => setNp({ ...np, cat: e.target.value }) }, ["U8", "U9", "U10", "U11", "U12", "U13", "U14", "U15", "U16", "U18"].map((c) => /* @__PURE__ */ React.createElement("option", { key: c }, c)))), /* @__PURE__ */ React.createElement(Field, { label: "Poz\xEDcia" }, /* @__PURE__ */ React.createElement("select", { className: inp, value: np.pos, onChange: (e) => setNp({ ...np, pos: e.target.value }) }, ["\xDAto\u010Dn\xEDk", "Obranca", "Brank\xE1r"].map((c) => /* @__PURE__ */ React.createElement("option", { key: c }, c))))), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(Field, { label: "\u010C\xEDslo dresu" }, /* @__PURE__ */ React.createElement("input", { type: "number", className: inp, value: np.num, onChange: (e) => setNp({ ...np, num: e.target.value }) })), /* @__PURE__ */ React.createElement(Field, { label: "Rodi\u010D / kontakt" }, /* @__PURE__ */ React.createElement("input", { className: inp, value: np.parent, onChange: (e) => setNp({ ...np, parent: e.target.value }) }))), /* @__PURE__ */ React.createElement(Btn2, { type: "submit" }, "Prida\u0165 hr\xE1\u010Da")));
+    if (modal.type === "resetPay") {
+      const n = db.payments.length, np2 = db.payments.filter((p) => p.status === "paid").length;
+      return /* @__PURE__ */ React.createElement(Modal2, { title: "Resetova\u0165 pr\xEDspevky?", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4" }, /* @__PURE__ */ React.createElement("p", { className: "text-[15px]" }, "Vyberte, \u010Do chcete vymaza\u0165. Hr\xE1\u010Di, tr\xE9ningy a \xFA\u010Dty zostan\xFA. ", /* @__PURE__ */ React.createElement("b", null, "T\xFAto akciu nie je mo\u017En\xE9 vr\xE1ti\u0165.")), /* @__PURE__ */ React.createElement(Btn2, { v: "danger", disabled: !np2, onClick: () => A.resetPay("paid") }, "Vymaza\u0165 iba prijat\xE9 (", np2, ") \u2013 vynulova\u0165 s\xFA\u010Dty"), /* @__PURE__ */ React.createElement(Btn2, { v: "danger", disabled: !n, onClick: () => A.resetPay("all") }, "Vymaza\u0165 v\u0161etky pr\xEDspevky (", n, ")"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: close }, "Zru\u0161i\u0165")));
+    }
+    if (modal.type === "delPay") {
+      const p = db.payments.find((x) => x.id === modal.id);
+      if (!p) return null;
+      const pl = db.players.find((x) => x.id === p.pid);
+      return /* @__PURE__ */ React.createElement(Modal2, { title: "Zmaza\u0165 pr\xEDspevok?", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-coal ring-1 ring-line p-3" }, /* @__PURE__ */ React.createElement("div", { className: "font-bold" }, (pl == null ? void 0 : pl.name) || "Bez priradenia", " \xB7 ", eur(p.amount)), /* @__PURE__ */ React.createElement("div", { className: "text-mute text-[15px]" }, p.label, " \xB7 VS ", p.vs, " \xB7 ", fmtDay(p.at))), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, /* @__PURE__ */ React.createElement(Btn2, { v: "danger", onClick: () => A.delPay(p.id) }, "\xC1no, zmaza\u0165"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: close }, "Ponecha\u0165"))));
+    }
+    if (modal.type === "roster") {
+      const s = db.sessions.find((x) => x.id === modal.sid);
+      if (!s) return null;
+      const bs = db.bookings.filter((b) => b.sid === s.id);
+      const act = bs.filter((b) => b.status === "active"), out = bs.filter((b) => b.status !== "active");
+      const row = (b) => {
+        const p = db.players.find((x) => x.id === b.pid);
+        const u = db.users.find((y) => y.id === (p == null ? void 0 : p.parent_id));
+        return /* @__PURE__ */ React.createElement("li", { key: b.id, className: "py-3 flex items-center gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "w-9 h-9 rounded-full bg-coal ring-1 ring-line grid place-items-center disp font-bold text-gold shrink-0" }, (p == null ? void 0 : p.num) || "\u2013"), /* @__PURE__ */ React.createElement("span", { className: "flex-1 min-w-0" }, /* @__PURE__ */ React.createElement("span", { className: "block font-semibold" }, (p == null ? void 0 : p.name) || "Nezn\xE1my hr\xE1\u010D"), /* @__PURE__ */ React.createElement("span", { className: "block text-[13px] text-mute" }, [p == null ? void 0 : p.cat, p == null ? void 0 : p.pos, u == null ? void 0 : u.phone].filter(Boolean).join(" \xB7 "))), b.status === "active" ? /* @__PURE__ */ React.createElement(Badge, { tone: "ok" }, "Prihl\xE1sen\xFD") : /* @__PURE__ */ React.createElement(Badge, null, "Odhl\xE1sen\xFD", b.cancelledAt ? ` ${fmtDay(b.cancelledAt)}` : ""));
+      };
+      return /* @__PURE__ */ React.createElement(Modal2, { title: "Prihl\xE1sen\xED hr\xE1\u010Di", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-coal ring-1 ring-line p-3" }, /* @__PURE__ */ React.createElement("div", { className: "font-bold" }, TYPES[s.type].label), /* @__PURE__ */ React.createElement("div", { className: "text-mute text-[15px] capitalize" }, fmtLong(s.start), " \xB7 ", meetLine(s)), /* @__PURE__ */ React.createElement("div", { className: "mt-2 flex flex-wrap gap-2" }, /* @__PURE__ */ React.createElement(Badge, { tone: "ok" }, "Prihl\xE1sen\xED: ", act.length), /* @__PURE__ */ React.createElement(Badge, { tone: s.cap - act.length > 0 ? "gold" : "bad" }, "Vo\u013En\xE9: ", Math.max(0, s.cap - act.length), " z ", s.cap))), act.length ? /* @__PURE__ */ React.createElement("ul", { className: "divide-y divide-line" }, act.map(row)) : /* @__PURE__ */ React.createElement("p", { className: "text-mute" }, "Zatia\u013E nikto nie je prihl\xE1sen\xFD."), out.length > 0 && /* @__PURE__ */ React.createElement("details", null, /* @__PURE__ */ React.createElement("summary", { className: "cursor-pointer text-mute text-[15px] min-h-[44px] flex items-center" }, "Odhl\xE1sen\xED (", out.length, ")"), /* @__PURE__ */ React.createElement("ul", { className: "divide-y divide-line" }, out.map(row))), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: close }, "Zavrie\u0165")));
+    }
+    if (modal.type === "del") {
+      const s = db.sessions.find((x) => x.id === modal.sid);
+      if (!s) return null;
+      const act = db.bookings.filter((b) => b.sid === s.id && b.status === "active");
+      const nfb = db.feedback.filter((f) => f.sid === s.id).length;
+      return /* @__PURE__ */ React.createElement(Modal2, { title: "Zmaza\u0165 tr\xE9ning?", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-coal ring-1 ring-line p-3" }, /* @__PURE__ */ React.createElement("div", { className: "font-bold" }, TYPES[s.type].label), /* @__PURE__ */ React.createElement("div", { className: "text-mute capitalize" }, fmtLong(s.start), " \xB7 ", meetLine(s)), /* @__PURE__ */ React.createElement("div", { className: "text-mute text-[15px]" }, s.place)), act.length > 0 ? /* @__PURE__ */ React.createElement("p", { className: "text-[15px]" }, "Prihl\xE1sen\xED hr\xE1\u010Di (", act.length, "): ", /* @__PURE__ */ React.createElement("b", null, act.map((b) => {
+        var _a2;
+        return (_a2 = db.players.find((p) => p.id === b.pid)) == null ? void 0 : _a2.name;
+      }).filter(Boolean).join(", ")), ". V appke dostan\xFA upozornenie, \u017Ee tr\xE9ning je zru\u0161en\xFD.") : /* @__PURE__ */ React.createElement("p", { className: "text-mute" }, "Na tr\xE9ning nie je prihl\xE1sen\xFD \u017Eiadny hr\xE1\u010D."), nfb > 0 && /* @__PURE__ */ React.createElement("p", { className: "text-[15px] text-amber-300" }, "Zma\u017Ee sa aj ", nfb, " ", nfb === 1 ? "feedback" : "feedbackov", " k tomuto tr\xE9ningu."), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, /* @__PURE__ */ React.createElement(Btn2, { v: "danger", onClick: () => A.delSession(s.id) }, /* @__PURE__ */ React.createElement(Icon2, { n: "Trash2", s: 18 }), "\xC1no, zmaza\u0165 tr\xE9ning"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: close }, "Ponecha\u0165"))));
+    }
+    if (modal.type === "book") {
+      const s = db.sessions.find((x) => x.id === modal.sid);
+      if (!s) return null;
+      const pl = db.players.find((x) => x.id === bp);
+      return /* @__PURE__ */ React.createElement(Modal2, { title: "Prihl\xE1senie na tr\xE9ning", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-coal ring-1 ring-line p-3" }, /* @__PURE__ */ React.createElement("div", { className: "font-bold" }, TYPES[s.type].label), /* @__PURE__ */ React.createElement("div", { className: "text-mute text-[15px] capitalize" }, fmtLong(s.start)), /* @__PURE__ */ React.createElement("div", { className: "text-[15px]" }, meetLine(s), " \xB7 ", s.dur, " min"), /* @__PURE__ */ React.createElement("div", { className: "text-mute text-[15px]" }, s.place)), pl ? /* @__PURE__ */ React.createElement(Field, { label: "Hr\xE1\u010D" }, /* @__PURE__ */ React.createElement("select", { className: inp, value: bp, onChange: (e) => setBp(e.target.value) }, db.players.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.id, value: p.id }, p.name, " (", p.cat, ")")))) : null, /* @__PURE__ */ React.createElement(InfoNote, null), !pl ? /* @__PURE__ */ React.createElement(Btn2, { onClick: A.askPlayer }, /* @__PURE__ */ React.createElement(Icon2, { n: "Plus", s: 18 }), "Najprv pridajte hr\xE1\u010Da") : /* @__PURE__ */ React.createElement(Btn2, { onClick: () => A.book(s.id, bp) }, /* @__PURE__ */ React.createElement(Icon2, { n: "Check", s: 18 }), "Prihl\xE1si\u0165 na tr\xE9ning")));
+    }
+    if (modal.type === "cancel") {
+      const b = db.bookings.find((x) => x.id === modal.bid);
+      if (!b) return null;
+      const s = db.sessions.find((x) => x.id === b.sid);
+      if (!s) return null;
+      const ms = new Date(s.start) - now;
+      const c = db.settings.contact || {};
+      return /* @__PURE__ */ React.createElement(Modal2, { title: "Odhl\xE1si\u0165 z tr\xE9ningu?", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-coal ring-1 ring-line p-3" }, /* @__PURE__ */ React.createElement("div", { className: "font-bold" }, TYPES[s.type].label, " \xB7 ", (_b = db.players.find((p) => p.id === b.pid)) == null ? void 0 : _b.name), /* @__PURE__ */ React.createElement("div", { className: "text-mute capitalize" }, fmtLong(s.start), " \xB7 ", meetLine(s)), /* @__PURE__ */ React.createElement("div", { className: "mt-1" }, "Do za\u010Diatku: ", /* @__PURE__ */ React.createElement("b", { className: "nowrap" }, fmtLeft(ms)))), ms < 864e5 && /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-amber-500/10 ring-1 ring-amber-500/30 p-3 text-[15px] text-amber-100" }, "Do tr\xE9ningu zost\xE1va menej ako 24 h. Dajte to pros\xEDm vedie\u0165 aj tr\xE9nerovi", c.wa ? /* @__PURE__ */ React.createElement(React.Fragment, null, " \u2013 ", /* @__PURE__ */ React.createElement("a", { className: "underline font-semibold", href: waLink(c.wa), target: "_blank", rel: "noopener noreferrer" }, "nap\xEDsa\u0165 na WhatsApp")) : "", "."), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, /* @__PURE__ */ React.createElement(Btn2, { v: "danger", onClick: () => A.cancel(b.id) }, "\xC1no, odhl\xE1si\u0165"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: close }, "Ponecha\u0165"))));
+    }
+    if (modal.type === "donate") {
+      const amt = +dn.amount || 0;
+      return /* @__PURE__ */ React.createElement(Modal2, { title: "Dobrovo\u013En\xFD pr\xEDspevok", onClose: close }, /* @__PURE__ */ React.createElement("form", { className: "grid gap-4", onSubmit: (e) => {
+        e.preventDefault();
+        if (amt > 0) A.donate(dn.pid || bp || null, amt, dn.note.trim());
+      } }, /* @__PURE__ */ React.createElement("p", { className: "text-[15px] text-mute" }, "\u010Eakujeme za podporu tr\xE9ningov SharpSkates. Zvo\u013Ete sumu \u2013 vygenerujeme QR k\xF3d pre va\u0161u bankov\xFA aplik\xE1ciu."), db.players.length > 0 && /* @__PURE__ */ React.createElement(Field, { label: "Za hr\xE1\u010Da" }, /* @__PURE__ */ React.createElement("select", { className: inp, value: dn.pid || bp || "", onChange: (e) => setDn({ ...dn, pid: e.target.value }) }, db.players.map((p) => /* @__PURE__ */ React.createElement("option", { key: p.id, value: p.id }, p.name)))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-[13px] font-semibold text-mute mb-1" }, "Suma"), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-5 gap-2" }, [5, 10, 20, 30, 50].map((v) => /* @__PURE__ */ React.createElement("button", { key: v, type: "button", onClick: () => setDn({ ...dn, amount: String(v) }), className: "min-h-[48px] rounded-xl font-bold ring-1 " + (+dn.amount === v ? "bg-gold text-black ring-gold" : "bg-coal ring-line") }, v, " \u20AC")))), /* @__PURE__ */ React.createElement(Field, { label: "In\xE1 suma (\u20AC)" }, /* @__PURE__ */ React.createElement("input", { className: inp, type: "number", min: "1", step: "1", inputMode: "decimal", value: dn.amount, onChange: (e) => setDn({ ...dn, amount: e.target.value }) })), /* @__PURE__ */ React.createElement(Field, { label: "Odkaz pre tr\xE9nera (nepovinn\xE9)" }, /* @__PURE__ */ React.createElement("input", { className: inp, value: dn.note, onChange: (e) => setDn({ ...dn, note: e.target.value }), placeholder: "napr. za decembrov\xE9 tr\xE9ningy" })), /* @__PURE__ */ React.createElement(Btn2, { type: "submit", disabled: amt <= 0 }, /* @__PURE__ */ React.createElement(Icon2, { n: "QrCode", s: 18 }), "Vytvori\u0165 QR platbu", amt > 0 ? ` \xB7 ${eur(amt)}` : "")));
+    }
+    if (modal.type === "pay") {
+      const p = db.payments.find((x) => x.id === modal.id);
+      if (!p) return null;
+      const pl = db.players.find((x) => x.id === p.pid);
+      const str = spd(p, db.settings);
+      return /* @__PURE__ */ React.createElement(Modal2, { title: p.kind === "donation" ? "Dobrovo\u013En\xFD pr\xEDspevok" : "Platba QR k\xF3dom", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "grid justify-items-center gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "p-2 bg-white rounded-2xl" }, /* @__PURE__ */ React.createElement(QR2, { text: str, size: 230 })), /* @__PURE__ */ React.createElement("div", { className: "text-[13px] text-mute text-center" }, "Naskenujte v bankovej aplik\xE1cii (form\xE1t SPD 1.0)")), /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-coal ring-1 ring-line divide-y divide-line text-[15px]" }, /* @__PURE__ */ React.createElement("div", { className: "p-3 flex justify-between gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "Suma"), /* @__PURE__ */ React.createElement("b", { className: "disp text-2xl text-gold nowrap" }, eur(p.amount))), /* @__PURE__ */ React.createElement("div", { className: "p-3 flex justify-between items-center gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "IBAN"), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("b", { className: "font-mono text-[14px] break-all" }, spaced(db.settings.iban)), /* @__PURE__ */ React.createElement("button", { onClick: () => A.copy(cleanIban(db.settings.iban), "IBAN skop\xEDrovan\xFD"), className: "w-10 h-10 grid place-items-center rounded-lg bg-white/5 hover:bg-white/10", "aria-label": "Kop\xEDrova\u0165 IBAN" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Copy", s: 16 })))), /* @__PURE__ */ React.createElement("div", { className: "p-3 flex justify-between items-center gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "Variabiln\xFD symbol"), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("b", { className: "font-mono" }, p.vs), /* @__PURE__ */ React.createElement("button", { onClick: () => A.copy(p.vs, "Variabiln\xFD symbol skop\xEDrovan\xFD"), className: "w-10 h-10 grid place-items-center rounded-lg bg-white/5 hover:bg-white/10", "aria-label": "Kop\xEDrova\u0165 variabiln\xFD symbol" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Copy", s: 16 })))), /* @__PURE__ */ React.createElement("div", { className: "p-3 flex justify-between gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "Pr\xEDjemca"), /* @__PURE__ */ React.createElement("span", { className: "text-right" }, db.settings.receiver)), /* @__PURE__ */ React.createElement("div", { className: "p-3 flex justify-between gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "Spr\xE1va"), /* @__PURE__ */ React.createElement("span", { className: "text-right" }, p.label, pl ? ` \xB7 ${pl.name}` : ""))), p.status === "pending" ? /* @__PURE__ */ React.createElement("div", { className: "flex justify-center" }, /* @__PURE__ */ React.createElement(Badge, { tone: "warn" }, "\u010Cak\xE1 na potvrdenie tr\xE9nerom")) : p.status === "paid" ? /* @__PURE__ */ React.createElement("div", { className: "flex justify-center" }, /* @__PURE__ */ React.createElement(Badge, { tone: "ok" }, "Prijat\xE9 \u2013 \u010Fakujeme!")) : /* @__PURE__ */ React.createElement("div", { className: "grid gap-2" }, /* @__PURE__ */ React.createElement(Btn2, { onClick: () => A.sent(p.id) }, /* @__PURE__ */ React.createElement(Icon2, { n: "Send", s: 18 }), "Odoslal som platbu (\u010Cak\xE1 na potvrdenie)"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: close }, "Zaplat\xEDm nesk\xF4r"))));
+    }
+    return null;
+  };
+  var seed = seed2, Icon = Icon2, Logo = Logo2, Btn = Btn2, Modal = Modal2, QR = QR2, SessionRow = SessionRow2, DonateCard = DonateCard2, contactRows = contactRows2, ContactCard = ContactCard2, SocialRow = SocialRow2, groupByDay = groupByDay2, ClientSessions = ClientSessions2, PlayerCard = PlayerCard2, FeedbackItem = FeedbackItem2, ClientFeedback = ClientFeedback2, CoachFeedback = CoachFeedback2, CoachSchedule = CoachSchedule2, CoachPayments = CoachPayments2, CoachPlayers = CoachPlayers2, Settings = Settings2, LinkRow = LinkRow2, InstallModal = InstallModal2, IField = IField2, PwField = PwField2, AuthShell = AuthShell2, AuthScreen = AuthScreen2, ForceChange = ForceChange2, PinScreen = PinScreen2, Accounts = Accounts2, readMode = readMode2, Splash = Splash2, App = App2, Modals = Modals2;
+  const { useState, useEffect, useMemo, useRef } = React;
+  const SKEY = "sharpskates_seen";
+  const KEY = "sharpskates_data_v2", BKEY = "sharpskates_banner_off";
+  const DEFAULT_BASE = "";
+  const TYPES = {
+    ice: { label: "Tr\xE9ning na \u013Eade", short: "\u013Dad", icon: ["Snowflake"] },
+    shoot: { label: "Streleck\xFD tr\xE9ning", short: "Stre\u013Eba", icon: ["Target", "Crosshair"] }
+  };
+  const AREAS = [["skate", "Kor\u010Du\u013Eovanie a hrany"], ["puck", "Pr\xE1ca s pukom"], ["shot", "Stre\u013Eba a uvo\u013Enenie"], ["mind", "Nasadenie a hern\xE9 myslenie"]];
+  const ATT = { present: "Pr\xEDtomn\xFD", late: "Me\u0161kal", absent: "Nepri\u0161iel" };
+  const pad = (n) => String(n).padStart(2, "0");
+  const uid = (p) => p + Math.random().toString(36).slice(2, 9);
+  const genVS = () => "26" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
+  const eur = (v) => new Intl.NumberFormat("sk-SK", { style: "currency", currency: "EUR", minimumFractionDigits: Number.isInteger(+v) ? 0 : 2, maximumFractionDigits: 2 }).format(+v || 0);
+  const fmtDay = (d) => new Date(d).toLocaleDateString("sk-SK", { weekday: "short", day: "numeric", month: "numeric" });
+  const fmtLong = (d) => new Date(d).toLocaleDateString("sk-SK", { weekday: "long", day: "numeric", month: "long" });
+  const fmtTime = (d) => new Date(d).toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" });
+  const fmtLeft = (ms) => {
+    if (ms <= 0) return "u\u017E za\u010Dal";
+    const m = Math.floor(ms / 6e4), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60;
+    return d ? `${d} d ${h} h` : h ? `${h} h ${mi} min` : `${mi} min`;
+  };
+  const ascii = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7E]/g, "").replace(/\*/g, " ");
+  const cleanIban = (s) => String(s || "").replace(/\s/g, "").toUpperCase();
+  const spaced = (s) => cleanIban(s).replace(/(.{4})/g, "$1 ").trim();
+  const spd = (p, st) => `SPD*1.0*ACC:${cleanIban(st.iban)}*AM:${(+p.amount).toFixed(2)}*CC:EUR*X-VS:${p.vs}*RN:${ascii(st.receiver).toUpperCase().slice(0, 35)}*MSG:${ascii(p.label).toUpperCase().slice(0, 60)}`;
+  const startLbl = (s) => s.type === "ice" ? "Na \u013Eade" : "Za\u010Diatok";
+  const meetLine = (s) => (s.meet ? `Zraz ${fmtTime(s.meet)} \xB7 ` : "") + `${startLbl(s)} ${fmtTime(s.start)}`;
+  const minusT = (t, m) => {
+    const [h, mi] = t.split(":").map(Number);
+    let x = ((h * 60 + mi - m) % 1440 + 1440) % 1440;
+    return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
+  };
+  const shareText = (s, url) => `SharpSkates \u2013 nov\xFD tr\xE9ning
+${TYPES[s.type].label}, ${fmtLong(s.start)}
+${meetLine(s)}
+Miesto: ${s.place}
+Tr\xE9ning za dobrovo\u013En\xFD pr\xEDspevok${s.note ? `
+Zameranie: ${s.note}` : ""}
+Vo\u013En\xE9 miesta: ${s.cap}
+Rezerv\xE1cia: ${url}`;
+  const lateFee = (s, st) => {
+    var _a;
+    return (_a = st.lateFee[s.type]) != null ? _a : Math.round(s.price / 2);
+  };
+  const load = () => {
+    try {
+      const r = localStorage.getItem(KEY);
+      return r ? JSON.parse(r) : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  const save = (d) => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(d));
+    } catch (e) {
+    }
+  };
+  const copyText = async (t) => {
+    try {
+      await navigator.clipboard.writeText(t);
+      return true;
+    } catch (e) {
+      try {
+        const a = document.createElement("textarea");
+        a.value = t;
+        document.body.appendChild(a);
+        a.select();
+        const ok = document.execCommand("copy");
+        a.remove();
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+  };
+  const SESS = "sharpskates_session", ULK = "sharpskates_unlocked", LOCK = "sharpskates_lock";
+  const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  async function kdf(pw, salt) {
+    try {
+      const e = new TextEncoder();
+      const k = await crypto.subtle.importKey("raw", e.encode(pw), "PBKDF2", false, ["deriveBits"]);
+      return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: e.encode(salt), iterations: 12e4, hash: "SHA-256" }, k, 256));
+    } catch (_) {
+      let h = 5381;
+      for (const c of salt + ":" + pw) h = (h << 5) + h + c.charCodeAt(0) | 0;
+      return "w" + (h >>> 0).toString(16);
+    }
+  }
+  const newSalt = () => {
+    try {
+      return hex(crypto.getRandomValues(new Uint8Array(16)));
+    } catch (e) {
+      return uid("s") + uid("x");
+    }
+  };
+  const rndCode = (n, abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789") => {
+    let a;
+    try {
+      a = crypto.getRandomValues(new Uint8Array(n));
+    } catch (e) {
+      a = Array.from({ length: n }, () => Math.floor(Math.random() * 256));
+    }
+    return Array.from(a, (x) => abc[x % abc.length]).join("");
+  };
+  const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+  const normEmail = (e) => String(e || "").trim().toLowerCase();
+  const pwScore = (p) => !p ? 0 : Math.min(4, (p.length >= 8) + (p.length >= 12) + (/[a-z]/.test(p) && /[A-Z]/.test(p)) + /\d/.test(p) + /[^A-Za-z0-9]/.test(p) - (p.length < 8 ? 1 : 0));
+  const lockGet = () => {
+    try {
+      return JSON.parse(localStorage.getItem(LOCK) || '{"n":0,"until":0}');
+    } catch (e) {
+      return { n: 0, until: 0 };
+    }
+  };
+  const lockSet = (v) => {
+    try {
+      localStorage.setItem(LOCK, JSON.stringify(v));
+    } catch (e) {
+    }
+  };
+  const readSess = () => {
+    try {
+      return JSON.parse(localStorage.getItem(SESS) || sessionStorage.getItem(SESS) || "null");
+    } catch (e) {
+      return null;
+    }
+  };
+  const baseSettings = () => ({ iban: "LT053250003204249479", receiver: "SharpSkates Hockey School", prices: { ice: 30, shoot: 20 }, lateFee: { ice: 15, shoot: 10 }, logo: null, baseUrl: DEFAULT_BASE, contact: { wa: "0908174227", phone: "0908174227", email: "ihicmm@gmail.com", ig: "https://www.instagram.com/_sharpskates_/", fb: "https://www.facebook.com/share/1ATf3CuLh2/?mibextid=wwXIfr" } });
+  const SB_URL = "https://grpmtaetltzzsnfxyfqo.supabase.co";
+  const SB_KEY = "sb_publishable_nYLpG8ttcCxGypTGku8rYg_6D1VeVch";
+  const LOGIN_DOMAIN = "login.sharpskates.app";
+  const sb = (() => {
+    try {
+      return window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "sharpskates-auth" } });
+    } catch (e) {
+      return null;
+    }
+  })();
+  const toLogin = (v) => {
+    v = String(v || "").trim();
+    return v.includes("@") ? normEmail(v) : `${v.toLowerCase().replace(/[^a-z0-9._-]/g, "")}@${LOGIN_DOMAIN}`;
+  };
+  const shownLogin = (e) => String(e || "").endsWith("@" + LOGIN_DOMAIN) ? String(e).split("@")[0] : e;
+  const skErr = (e) => {
+    const m = String(e && (e.message || e.error_description || e) || "");
+    if (/Invalid login credentials/i.test(m)) return "Nespr\xE1vne prihlasovacie \xFAdaje.";
+    if (/already registered|already exists|duplicate key.*email/i.test(m)) return "\xDA\u010Det s t\xFDmto e-mailom alebo menom u\u017E existuje.";
+    if (/Password should be at least/i.test(m)) return "Heslo mus\xED ma\u0165 aspo\u0148 6 znakov.";
+    if (/rate limit|too many/i.test(m)) return "Pr\xEDli\u0161 ve\u013Ea pokusov. Sk\xFAste to o chv\xED\u013Eu.";
+    if (/Failed to fetch|NetworkError|network/i.test(m)) return "Nepodarilo sa spoji\u0165 so serverom. Skontrolujte internet.";
+    if (/valid email|invalid format|Unable to validate email/i.test(m)) return "Zadajte platn\xFD e-mail.";
+    return m || "Nastala chyba. Sk\xFAste to znova.";
+  };
+  const must = (r) => {
+    if (r && r.error) throw r.error;
+    return r ? r.data : null;
+  };
+  async function fetchAll(me) {
+    const q = (t, o) => sb.from(t).select("*").order(o || "id");
+    const tasks = [q("settings"), q("sessions", "start"), q("notices", "at"), q("bookings", "at"), q("players", "created_at"), q("payments", "at"), q("feedback", "at"), sb.rpc("session_taken"), me && me.role === "admin" ? q("profiles", "created_at") : Promise.resolve({ data: [] })];
+    const [st, ss, ns, bs, ps, pay, fb, tk, pr] = (await Promise.all(tasks)).map(must);
+    const bset = baseSettings();
+    const sd = st && st[0] && st[0].data || {};
+    const players = (ps || []).map((p) => ({ id: p.id, name: p.name, cat: p.cat, pos: p.pos, num: p.num, parent: p.parent, parent_id: p.parent_id, balance: 0 }));
+    const users = (pr || []).map((u) => ({ ...u, playerIds: players.filter((p) => p.parent_id === u.id).map((p) => p.id) }));
+    const taken = {};
+    (tk || []).forEach((r) => taken[r.sid] = r.n);
+    return {
+      settings: { ...bset, ...sd, contact: { ...bset.contact, ...sd.contact || {} } },
+      taken,
+      users,
+      players,
+      sessions: (ss || []).map((s) => ({ id: s.id, type: s.type, start: s.start, meet: s.meet, dur: s.dur, place: s.place, cap: s.cap, note: s.note, price: 0 })),
+      bookings: (bs || []).map((b) => ({ id: b.id, sid: b.sid, pid: b.pid, status: b.status, at: b.at, cancelledAt: b.cancelled_at })),
+      payments: (pay || []).map((p) => ({ id: p.id, pid: p.pid, payer: p.payer, kind: p.kind, amount: +p.amount, vs: p.vs, status: p.status, label: p.label, note: p.note, at: p.at, paidAt: p.paid_at })),
+      feedback: (fb || []).map((f) => ({ id: f.id, sid: f.sid, pid: f.pid, att: f.att, r: f.r || {}, improve: f.improve, focus: f.focus, note: f.note, at: f.at, replies: f.replies || [] })),
+      notices: ns || []
+    };
+  }
+  const emptyDb = () => ({ settings: baseSettings(), taken: {}, users: [], players: [], sessions: [], bookings: [], payments: [], feedback: [], notices: [] });
+  const PINK = "sharpskates_pin_";
+  const pinGet = (uid2) => {
+    try {
+      return localStorage.getItem(PINK + uid2);
+    } catch (e) {
+      return null;
+    }
+  };
+  const pinSet = (uid2, v) => {
+    try {
+      v ? localStorage.setItem(PINK + uid2, v) : localStorage.removeItem(PINK + uid2);
+    } catch (e) {
+    }
+  };
+  const R = window.SS_ROOT || "";
+  const PUSH_FN = SB_URL + "/functions/v1/push";
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  const isStandalone = () => {
+    try {
+      return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    } catch (e) {
+      return false;
+    }
+  };
+  const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const b64u = (s) => {
+    const p = "=".repeat((4 - s.length % 4) % 4);
+    const b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from([...b].map((c) => c.charCodeAt(0)));
+  };
+  async function swReg() {
+    return navigator.serviceWorker.register(R + "sw.js", { scope: R || "./" });
+  }
+  async function pushStatus() {
+    try {
+      if (!pushSupported() || Notification.permission !== "granted") return false;
+      const reg = await navigator.serviceWorker.getRegistration(R || "./");
+      if (!reg) return false;
+      return !!await reg.pushManager.getSubscription();
+    } catch (e) {
+      return false;
+    }
+  }
+  const ROLE_LABEL = { admin: "Hlavn\xFD admin", coach: "Tr\xE9ner", parent: "Rodi\u010D / hr\xE1\u010D" };
+  const Emblem = ({ size = 40 }) => /* @__PURE__ */ React.createElement("svg", { width: size, height: size, viewBox: "0 0 100 100", "aria-label": "SharpSkates" }, /* @__PURE__ */ React.createElement("circle", { cx: "50", cy: "50", r: "48", fill: "#09090B", stroke: "#D4A024", strokeWidth: "4" }), /* @__PURE__ */ React.createElement("path", { d: "M30 28h14l2 18c8 2 18 4 22 9 2 3 1 7-3 7H28c-3 0-4-2-4-5z", fill: "#fff", stroke: "#D4A024", strokeWidth: "2" }), /* @__PURE__ */ React.createElement("path", { d: "M34 34h8M35 40h9", stroke: "#09090B", strokeWidth: "2.5", strokeLinecap: "round" }), /* @__PURE__ */ React.createElement("path", { d: "M22 70h58", stroke: "#D4A024", strokeWidth: "4", strokeLinecap: "round" }), /* @__PURE__ */ React.createElement("path", { d: "M30 62v8M64 62v8", stroke: "#A1A1AA", strokeWidth: "3" }), /* @__PURE__ */ React.createElement("path", { d: "M60 26h18M62 31h14M64 36h10", stroke: "#EAB308", strokeWidth: "2.5", strokeLinecap: "round" }));
+  const Badge = ({ tone = "mute", children }) => {
+    const t = { ok: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30", warn: "bg-amber-500/15 text-amber-300 ring-amber-500/30", bad: "bg-red-500/15 text-red-300 ring-red-500/30", gold: "bg-gold/15 text-gold ring-gold/30", mute: "bg-white/5 text-mute ring-white/10" }[tone];
+    return /* @__PURE__ */ React.createElement("span", { className: "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-semibold ring-1 nowrap " + t }, children);
+  };
+  const PAY = { paid: ["ok", "Prijat\xE9"], pending: ["warn", "\u010Cak\xE1 na potvrdenie"], unpaid: ["bad", "Nezaplaten\xE9"], void: ["mute", "Zru\u0161en\xE9"] };
+  const PayBadge = ({ p }) => p ? /* @__PURE__ */ React.createElement(Badge, { tone: PAY[p.status][0] }, PAY[p.status][1]) : null;
+  const Card = ({ className = "", children }) => /* @__PURE__ */ React.createElement("div", { className: "bg-card border border-line rounded-2xl " + className }, children);
+  const Field = ({ label, children, hint }) => /* @__PURE__ */ React.createElement("label", { className: "block" }, /* @__PURE__ */ React.createElement("span", { className: "block text-[13px] font-semibold text-mute mb-1" }, label), children, hint && /* @__PURE__ */ React.createElement("span", { className: "block text-[13px] text-mute mt-1" }, hint));
+  const inp = "w-full min-h-[44px] rounded-xl bg-coal border border-line px-3 text-white placeholder:text-zinc-600 focus:border-gold outline-none";
+  const H = ({ children, sub }) => /* @__PURE__ */ React.createElement("div", { className: "mb-4" }, /* @__PURE__ */ React.createElement("h1", { className: "disp text-[32px] md:text-[40px] font-extrabold" }, children), sub && /* @__PURE__ */ React.createElement("p", { className: "text-mute mt-1" }, sub));
+  const InfoNote = () => /* @__PURE__ */ React.createElement("div", { className: "text-[14px] text-mute flex gap-2 items-start bg-coal border border-line rounded-xl p-3" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Info", s: 16, c: "mt-0.5 text-gold" }), /* @__PURE__ */ React.createElement("span", null, "Tr\xE9ningy s\xFA za ", /* @__PURE__ */ React.createElement("b", { className: "text-white" }, "dobrovo\u013En\xFD pr\xEDspevok"), ". Ak nem\xF4\u017Eete pr\xEDs\u0165, odhl\xE1ste sa pros\xEDm \u010Do najsk\xF4r \u2013 ide\xE1lne 24 h vopred \u2013, aby miesto mohol vyu\u017Ei\u0165 in\xFD hr\xE1\u010D."));
+  const waLink = (n) => {
+    let d = String(n || "").replace(/\D/g, "");
+    if (d.startsWith("00")) d = d.slice(2);
+    else if (d.startsWith("0")) d = "421" + d.slice(1);
+    return "https://wa.me/" + d;
+  };
+  const telLink = (n) => {
+    let d = String(n || "").replace(/[^\d+]/g, "");
+    if (d.startsWith("0") && !d.startsWith("00")) d = "+421" + d.slice(1);
+    return "tel:" + d;
+  };
+  const igHandle = (u) => {
+    const m = String(u || "").match(/instagram\.com\/([^/?#]+)/);
+    return m ? "@" + m[1] : u;
+  };
+  const Dots = ({ v }) => /* @__PURE__ */ React.createElement("span", { className: "inline-flex gap-1", "aria-label": `${v} z 5` }, [1, 2, 3, 4, 5].map((i) => /* @__PURE__ */ React.createElement("span", { key: i, className: "w-2.5 h-2.5 rounded-full " + (i <= v ? "bg-gold" : "bg-white/10") })));
+  const toDateInp = (d) => {
+    d = new Date(d);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+  const toTimeInp = (d) => {
+    d = new Date(d);
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  const Err = ({ m }) => m ? /* @__PURE__ */ React.createElement("div", { role: "alert", className: "rounded-xl bg-red-500/10 ring-1 ring-red-500/40 text-red-200 p-3 text-[15px] flex gap-2" }, /* @__PURE__ */ React.createElement(Icon2, { n: ["CircleAlert", "AlertCircle"], s: 18, c: "mt-0.5" }), m) : null;
+  ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ React.createElement(App2, null));
+}
+</script>
+</body>
+</html>
