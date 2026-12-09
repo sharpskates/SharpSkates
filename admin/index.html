@@ -90,7 +90,7 @@ if(!window.React||!window.ReactDOM||!window.supabase){var b=document.getElementB
     const d = useMemo(() => {
       try {
         const q = qrcode(0, "M");
-        q.addData(text);
+        q.addData(text, /^[0-9A-V]+$/.test(text) ? "Alphanumeric" : "Byte");
         q.make();
         const n = q.getModuleCount();
         let p = "";
@@ -1205,8 +1205,8 @@ Po prihl\xE1sen\xED si nastavte vlastn\xE9 heslo.`, "Spr\xE1va s heslom skop\xED
       const p = db.payments.find((x) => x.id === modal.id);
       if (!p) return null;
       const pl = db.players.find((x) => x.id === p.pid);
-      const str = spd(p, db.settings);
-      return /* @__PURE__ */ React.createElement(Modal2, { title: p.kind === "donation" ? "Dobrovo\u013En\xFD pr\xEDspevok" : "Platba QR k\xF3dom", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "grid justify-items-center gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "p-2 bg-white rounded-2xl" }, /* @__PURE__ */ React.createElement(QR2, { text: str, size: 230 })), /* @__PURE__ */ React.createElement("div", { className: "text-[13px] text-mute text-center" }, "Naskenujte v bankovej aplik\xE1cii (form\xE1t SPD 1.0)")), /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-coal ring-1 ring-line divide-y divide-line text-[15px]" }, /* @__PURE__ */ React.createElement("div", { className: "p-3 flex justify-between gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "Suma"), /* @__PURE__ */ React.createElement("b", { className: "disp text-2xl text-gold nowrap" }, eur(p.amount))), /* @__PURE__ */ React.createElement("div", { className: "p-3 flex justify-between items-center gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "IBAN"), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("b", { className: "font-mono text-[14px] break-all" }, spaced(db.settings.iban)), /* @__PURE__ */ React.createElement("button", { onClick: () => A.copy(cleanIban(db.settings.iban), "IBAN skop\xEDrovan\xFD"), className: "w-10 h-10 grid place-items-center rounded-lg bg-white/5 hover:bg-white/10", "aria-label": "Kop\xEDrova\u0165 IBAN" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Copy", s: 16 })))), /* @__PURE__ */ React.createElement("div", { className: "p-3 flex justify-between items-center gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "Variabiln\xFD symbol"), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("b", { className: "font-mono" }, p.vs), /* @__PURE__ */ React.createElement("button", { onClick: () => A.copy(p.vs, "Variabiln\xFD symbol skop\xEDrovan\xFD"), className: "w-10 h-10 grid place-items-center rounded-lg bg-white/5 hover:bg-white/10", "aria-label": "Kop\xEDrova\u0165 variabiln\xFD symbol" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Copy", s: 16 })))), /* @__PURE__ */ React.createElement("div", { className: "p-3 flex justify-between gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "Pr\xEDjemca"), /* @__PURE__ */ React.createElement("span", { className: "text-right" }, db.settings.receiver)), /* @__PURE__ */ React.createElement("div", { className: "p-3 flex justify-between gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "Spr\xE1va"), /* @__PURE__ */ React.createElement("span", { className: "text-right" }, p.label, pl ? ` \xB7 ${pl.name}` : ""))), p.status === "pending" ? /* @__PURE__ */ React.createElement("div", { className: "flex justify-center" }, /* @__PURE__ */ React.createElement(Badge, { tone: "warn" }, "\u010Cak\xE1 na potvrdenie tr\xE9nerom")) : p.status === "paid" ? /* @__PURE__ */ React.createElement("div", { className: "flex justify-center" }, /* @__PURE__ */ React.createElement(Badge, { tone: "ok" }, "Prijat\xE9 \u2013 \u010Fakujeme!")) : /* @__PURE__ */ React.createElement("div", { className: "grid gap-2" }, /* @__PURE__ */ React.createElement(Btn2, { onClick: () => A.sent(p.id) }, /* @__PURE__ */ React.createElement(Icon2, { n: "Send", s: 18 }), "Odoslal som platbu (\u010Cak\xE1 na potvrdenie)"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: close }, "Zaplat\xEDm nesk\xF4r"))));
+      const str = payBySquare(p, db.settings, pl);
+      return /* @__PURE__ */ React.createElement(Modal2, { title: p.kind === "donation" ? "Dobrovo\u013En\xFD pr\xEDspevok" : "Platba QR k\xF3dom", onClose: close }, /* @__PURE__ */ React.createElement("div", { className: "grid gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "grid justify-items-center gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "p-2 bg-white rounded-2xl" }, /* @__PURE__ */ React.createElement(QR2, { text: str, size: 230 })), /* @__PURE__ */ React.createElement("div", { className: "text-[13px] text-mute text-center" }, "Naskenujte v bankovej aplik\xE1cii (PAY by square)")), /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-coal ring-1 ring-line divide-y divide-line text-[15px]" }, /* @__PURE__ */ React.createElement("div", { className: "p-3 flex justify-between gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "Suma"), /* @__PURE__ */ React.createElement("b", { className: "disp text-2xl text-gold nowrap" }, eur(p.amount))), /* @__PURE__ */ React.createElement("div", { className: "p-3 flex justify-between items-center gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "IBAN"), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("b", { className: "font-mono text-[14px] break-all" }, spaced(db.settings.iban)), /* @__PURE__ */ React.createElement("button", { onClick: () => A.copy(cleanIban(db.settings.iban), "IBAN skop\xEDrovan\xFD"), className: "w-10 h-10 grid place-items-center rounded-lg bg-white/5 hover:bg-white/10", "aria-label": "Kop\xEDrova\u0165 IBAN" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Copy", s: 16 })))), /* @__PURE__ */ React.createElement("div", { className: "p-3 flex justify-between items-center gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "Variabiln\xFD symbol"), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("b", { className: "font-mono" }, p.vs), /* @__PURE__ */ React.createElement("button", { onClick: () => A.copy(p.vs, "Variabiln\xFD symbol skop\xEDrovan\xFD"), className: "w-10 h-10 grid place-items-center rounded-lg bg-white/5 hover:bg-white/10", "aria-label": "Kop\xEDrova\u0165 variabiln\xFD symbol" }, /* @__PURE__ */ React.createElement(Icon2, { n: "Copy", s: 16 })))), /* @__PURE__ */ React.createElement("div", { className: "p-3 flex justify-between gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "Pr\xEDjemca"), /* @__PURE__ */ React.createElement("span", { className: "text-right" }, db.settings.receiver)), /* @__PURE__ */ React.createElement("div", { className: "p-3 flex justify-between gap-3" }, /* @__PURE__ */ React.createElement("span", { className: "text-mute" }, "Spr\xE1va"), /* @__PURE__ */ React.createElement("span", { className: "text-right" }, p.label, pl ? ` \xB7 ${pl.name}` : ""))), p.status === "pending" ? /* @__PURE__ */ React.createElement("div", { className: "flex justify-center" }, /* @__PURE__ */ React.createElement(Badge, { tone: "warn" }, "\u010Cak\xE1 na potvrdenie tr\xE9nerom")) : p.status === "paid" ? /* @__PURE__ */ React.createElement("div", { className: "flex justify-center" }, /* @__PURE__ */ React.createElement(Badge, { tone: "ok" }, "Prijat\xE9 \u2013 \u010Fakujeme!")) : /* @__PURE__ */ React.createElement("div", { className: "grid gap-2" }, /* @__PURE__ */ React.createElement(Btn2, { onClick: () => A.sent(p.id) }, /* @__PURE__ */ React.createElement(Icon2, { n: "Send", s: 18 }), "Odoslal som platbu (\u010Cak\xE1 na potvrdenie)"), /* @__PURE__ */ React.createElement(Btn2, { v: "ghost", onClick: close }, "Zaplat\xEDm nesk\xF4r"))));
     }
     return null;
   };
@@ -1236,6 +1236,106 @@ Po prihl\xE1sen\xED si nastavte vlastn\xE9 heslo.`, "Spr\xE1va s heslom skop\xED
   const ascii = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7E]/g, "").replace(/\*/g, " ");
   const cleanIban = (s) => String(s || "").replace(/\s/g, "").toUpperCase();
   const spaced = (s) => cleanIban(s).replace(/(.{4})/g, "$1 ").trim();
+  const PBS = (() => {
+    const crcT = (() => {
+      const t = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+        t[n] = c >>> 0;
+      }
+      return t;
+    })();
+    const crc32 = (b) => {
+      let c = 4294967295;
+      for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ c >>> 8;
+      return (c ^ 4294967295) >>> 0;
+    };
+    function lzma(data) {
+      const out = [];
+      let low = 0, range = 4294967295, cache = 0, cacheSize = 1;
+      const isMatch = new Uint16Array(192).fill(1024), lit = new Uint16Array(768 * 8).fill(1024);
+      const shiftLow = () => {
+        if (low < 4278190080 || low >= 4294967296) {
+          const carry = low >= 4294967296 ? 1 : 0;
+          let t = cache;
+          do {
+            out.push(t + carry & 255);
+            t = 255;
+          } while (--cacheSize !== 0);
+          cache = Math.floor(low / 16777216) & 255;
+        }
+        cacheSize++;
+        low = low % 16777216 * 256;
+      };
+      const bit = (arr, i, b) => {
+        const p = arr[i];
+        const bound = (range >>> 11) * p;
+        if (!b) {
+          range = bound;
+          arr[i] = p + (2048 - p >> 5);
+        } else {
+          low += bound;
+          range = range - bound >>> 0;
+          arr[i] = p - (p >> 5);
+        }
+        while (range < 16777216) {
+          range = range * 256 >>> 0;
+          shiftLow();
+        }
+      };
+      let prev = 0;
+      for (let pos = 0; pos < data.length; pos++) {
+        const byte = data[pos];
+        bit(isMatch, (0 << 4) + (pos & 3), 0);
+        const base = 768 * (prev >> 5);
+        let sym = 1;
+        for (let i = 7; i >= 0; i--) {
+          const b = byte >> i & 1;
+          bit(lit, base + sym, b);
+          sym = sym << 1 | b;
+        }
+        prev = byte;
+      }
+      for (let i = 0; i < 5; i++) shiftLow();
+      return out;
+    }
+    const B32 = "0123456789ABCDEFGHIJKLMNOPQRSTUV";
+    const b32hex = (bytes) => {
+      let bits = 0, val = 0, s = "";
+      for (const x of bytes) {
+        val = val << 8 | x;
+        bits += 8;
+        while (bits >= 5) {
+          s += B32[val >>> bits - 5 & 31];
+          bits -= 5;
+        }
+        val &= (1 << bits) - 1;
+      }
+      if (bits > 0) s += B32[val << 5 - bits & 31];
+      return s;
+    };
+    return function encode(p) {
+      const f = [p.invoiceId || "", "1", "1", String(p.amount), p.currency || "EUR", "", p.vs || "", "", "", "", p.note || "", "1", p.iban, p.bic || "", "0", "0", p.name || "", "", ""];
+      const data = new TextEncoder().encode(f.join("	"));
+      const c = crc32(data);
+      const payload = new Uint8Array(4 + data.length);
+      payload[0] = c & 255;
+      payload[1] = c >>> 8 & 255;
+      payload[2] = c >>> 16 & 255;
+      payload[3] = c >>> 24 & 255;
+      payload.set(data, 4);
+      const comp = lzma(payload);
+      const all = new Uint8Array(4 + comp.length);
+      all[0] = 0;
+      all[1] = 0;
+      all[2] = payload.length & 255;
+      all[3] = payload.length >> 8 & 255;
+      all.set(comp, 4);
+      return b32hex(all);
+    };
+  })();
+  const payBySquare = (p, st, pl) => PBS({ amount: Math.round(+p.amount * 100) / 100, vs: String(p.vs || "").replace(/\D/g, "").slice(0, 10), note: ascii((p.label || "") + (pl ? " " + pl.name : "")).slice(0, 140), iban: cleanIban(st.iban), name: ascii(st.receiver).slice(0, 70) });
   const spd = (p, st) => `SPD*1.0*ACC:${cleanIban(st.iban)}*AM:${(+p.amount).toFixed(2)}*CC:EUR*X-VS:${p.vs}*RN:${ascii(st.receiver).toUpperCase().slice(0, 35)}*MSG:${ascii(p.label).toUpperCase().slice(0, 60)}`;
   const startLbl = (s) => s.type === "ice" ? "Na \u013Eade" : "Za\u010Diatok";
   const meetLine = (s) => (s.meet ? `Zraz ${fmtTime(s.meet)} \xB7 ` : "") + `${startLbl(s)} ${fmtTime(s.start)}`;
