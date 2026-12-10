@@ -1935,7 +1935,8 @@ Rezerv\xE1cia: ${url}`;
   const ADVICE_DEFAULT = "V\xFDber kor\u010D\xFA\u013E a v\xFDstroja \u2013 spr\xE1vna ve\u013Ekos\u0165, tuhos\u0165 a typ kor\u010D\xFA\u013E \u010Di hokejky pre vek a \xFArove\u0148 hr\xE1\u010Da.\nBr\xFAsenie a profil no\u017Eov \u2013 ak\xFD polomer br\xFAsenia a profil sa hod\xED na \u0161t\xFDl kor\u010Du\u013Eovania.\nTr\xE9ningov\xFD pl\xE1n \u2013 \u010Do a ako tr\xE9nova\u0165 doma, off-ice a po\u010Das leta.\nTechnika pod\u013Ea videa \u2013 po\u0161lite video a dostanete rozbor, \u010Do zlep\u0161i\u0165.\nSez\xF3na a klub \u2013 pr\xEDprava na sez\xF3nu, n\xE1bor \u010Di v\xFDber kateg\xF3rie.";
   const parseAdvice = (t) => String(t || "").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
     const m = l.split(/\s+[–-]\s+/);
-    return { t: m[0], d: m.slice(1).join(" \u2013 ") };
+    const d = m.slice(1).join(" \u2013 ");
+    return { t: m[0], d: d ? d.charAt(0).toUpperCase() + d.slice(1) : "" };
   });
   const Dots = ({ v }) => /* @__PURE__ */ React.createElement("span", { className: "inline-flex gap-1", "aria-label": `${v} z 5` }, [1, 2, 3, 4, 5].map((i) => /* @__PURE__ */ React.createElement("span", { key: i, className: "w-2.5 h-2.5 rounded-full " + (i <= v ? "bg-gold" : "bg-white/10") })));
   const toDateInp = (d) => {
